@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><div><h1>{% trans "הקהילות שלי" %}</h1><p class="sub small">{% trans "תצוגה מוגבלת: שמות וסטטוס חברות בלבד. אין גישה למסמכים, לבקשות או לפרטי קשר." %}</p></div></div>
+{% for group in groups %}
+<div class="section-title"><h2>{{ group.name }}</h2></div>
+<div class="list">
+  {% for m in group.memberships.all %}<div class="item" style="cursor:default"><span class="avatar" style="width:40px;height:40px;font-size:1rem">{{ m.user.first_name|slice:":1" }}</span>
+    <span class="body"><span class="t">{{ m.user.public_name }}</span><span class="d">{{ m.user.get_role_display }}</span></span>
+    <span class="badge {% if m.status == 'active' %}ok{% elif m.status == 'pending' %}wait{% else %}bad{% endif %}">{{ m.get_status_display }}</span></div>{% endfor %}
+</div>
+<div class="card">
+  <h2>{% trans "הזמנה חדשה" %}</h2>
+  <form method="post" action="{% url 'pilot:coordinator_invite' group.pk %}" class="stack">{% csrf_token %}
+    <div class="chips"><label class="chip"><input type="radio" name="role" value="parent" checked><span>{% trans "הורה" %}</span></label><label class="chip"><input type="radio" name="role" value="caregiver"><span>{% trans "מסייע/ת" %}</span></label></div>
+    <button class="btn secondary block" type="submit">{% trans "יצירת הזמנה חד-פעמית" %}</button></form>
+  {% for i in group.invitations.all %}{% if i.is_usable %}<div class="row spread wrap"><span class="codebox ltr">{{ i.code }}</span><span class="small muted">{{ i.get_role_display }} · {% trans "עד" %} {{ i.expires_at|date:"j/n" }}</span></div>{% endif %}{% endfor %}
+</div>
+{% empty %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><h2>{% trans "עדיין לא שויכת לקבוצה" %}</h2><p>{% trans "פנו לצוות הפיילוט." %}</p></div>
+{% endfor %}
+{% endblock %}

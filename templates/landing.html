@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="auth stack">
+  <div class="hero">
+    <h1>{% trans "אין מסגרת מחר, ואת/ה חייב/ת לעבוד?" %}</h1>
+    <p>{% trans "מצאו מסייע/ת פנוי/ה מהקהילה שלכם – אנשים שעברו את תהליך הבדיקה של הפיילוט." %}</p>
+    <a class="btn lg block" href="{% url 'accounts:signup' %}">{% trans "הרשמה עם קוד הזמנה" %}</a>
+  </div>
+  <a class="btn secondary lg block" href="{% url 'accounts:login' %}">{% trans "כבר נרשמתי – כניסה" %}</a>
+  <div class="card">
+    <h2>{% trans "איך זה עובד" %}</h2>
+    <ol class="how">
+      <li><span class="n">1</span><span>{% trans "מבקשים השגחה: מתי, באיזה אזור ולכמה ילדים." %}</span></li>
+      <li><span class="n">2</span><span>{% trans "רואים מסייעים קרובים מהקהילה שלכם שסימנו שהם פנויים, ומה בדיוק נבדק לגביהם." %}</span></li>
+      <li><span class="n">3</span><span>{% trans "מקיימים שיחת וידאו קצרה, ומחליטים אם להמשיך." %}</span></li>
+    </ol>
+  </div>
+  <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "שלב ניסיון: העברת ילדים בפועל עדיין לא מופעלת, והשירות אינו מאושר משפטית, רפואית או תפעולית." %}</span></div>
+</div>
+{% endblock %}

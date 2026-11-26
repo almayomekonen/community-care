@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h1>{% trans "הזמינות שלי" %}</h1></div>
+<div class="card">
+  <form method="post" action="{% url 'care:toggle_unavailable' %}">{% csrf_token %}
+    <input type="hidden" name="unavailable" value="{% if profile.unavailable_now %}0{% else %}1{% endif %}">
+    <button class="switch" type="submit" role="switch" aria-checked="{% if profile.unavailable_now %}false{% else %}true{% endif %}">
+      <span class="grow"><span class="strong" style="display:block">{% trans "זמין/ה לקבל בקשות" %}</span>
+        <span class="small muted">{% if profile.unavailable_now %}{% trans "כבוי: אינך מופיע/ה באיתור כרגע." %}{% else %}{% trans "פעיל: מופיע/ה לפי החלונות שלמטה. כיבוי מסתיר אותך מיד." %}{% endif %}</span></span>
+      <span class="track" aria-hidden="true"></span>
+    </button>
+  </form>
+</div>
+{% if not profile.is_approved %}<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "תופיע/י באיתור רק לאחר אישור צוות הפיילוט." %} <a href="{% url 'accounts:verification' %}">{% trans "לסטטוס" %}</a></span></div>{% endif %}
+
+<div class="section-title"><h2>{% trans "חלונות קרובים" %}</h2></div>
+{% if windows %}
+<div class="list">
+{% for w in windows %}
+  <div class="item" style="cursor:default"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></span>
+    <span class="body"><span class="t">{{ w.start|date:"l, j בF" }}</span><span class="d ltr" style="align-self:flex-start">{{ w.start|date:"H:i" }}–{{ w.end|date:"H:i" }}</span></span>
+    <form method="post" action="{% url 'care:availability_delete' w.pk %}">{% csrf_token %}<button class="iconbtn" type="submit" aria-label="{% trans 'הסרת החלון' %}" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button></form>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty" style="padding-block:var(--s5)"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></span><h2>{% trans "עוד לא הוגדרו חלונות" %}</h2><p>{% trans "הוסיפו מתי את/ה פנוי/ה כדי שהורים מהקהילה יוכלו לפנות אליך." %}</p></div>
+{% endif %}
+
+<form method="post" class="card" id="add" novalidate>{% csrf_token %}
+  <h2>{% trans "הוספת חלון זמינות" %}</h2>
+  {% if form.non_field_errors %}<div class="flash error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="chips">
+    <button type="button" class="chipbtn" data-preset="1|07:00|13:00">{% trans "מחר בבוקר" %}</button>
+    <button type="button" class="chipbtn" data-preset="1|07:00|17:00">{% trans "מחר, יום מלא" %}</button>
+    <button type="button" class="chipbtn" data-preset="2|07:00|13:00">{% trans "מחרתיים בבוקר" %}</button>
+  </div>
+  {% include "_field.html" with field=form.start %}
+  {% include "_field.html" with field=form.end %}
+  <button class="btn lg block" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>{% trans "הוספה" %}</button>
+</form>
+{% endblock %}

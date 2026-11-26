@@ -1,0 +1,16 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "הרשמה לפיילוט" %}{% endblock %}
+{% block content %}
+<form method="post" class="auth stack" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="flash error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card">{% include "_chips.html" with field=form.role cls="choice-cards" %}</div>
+  <div class="card">
+    <div class="formgrid">{% include "_field.html" with field=form.first_name %}{% include "_field.html" with field=form.last_name %}</div>
+    {% include "_field.html" with field=form.email %}
+    {% include "_field.html" with field=form.phone %}
+    {% include "_field.html" with field=form.password %}
+  </div>
+  <p class="small muted center">{% trans "אוספים רק את המינימום הנדרש. לא נאסף מידע על ילדים בהרשמה." %}</p>
+  <div class="actionbar"><button class="btn lg" type="submit">{% trans "המשך" %}</button></div>
+</form>
+{% endblock %}

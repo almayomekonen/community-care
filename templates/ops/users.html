@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "משתמשים" %}</h1></div>
+<nav class="filters" aria-label="{% trans 'סינון' %}"><a href="?" {% if not role %}aria-current="true"{% endif %}>{% trans "הכול" %}</a>
+{% for value, label in roles %}<a href="?role={{ value }}" {% if role == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<div class="card" style="padding:0"><table class="rtable"><thead><tr><th>{% trans "שם" %}</th><th>{% trans "תפקיד" %}</th><th>{% trans "דוא״ל" %}</th><th>{% trans "מצב" %}</th><th></th></tr></thead><tbody>
+{% for p in people %}<tr><td class="main">{{ p.get_full_name|default:"—" }}{% if p.is_demo %} <span class="badge demo plain">{% trans "דמו" %}</span>{% endif %}</td><td data-l="{% trans 'תפקיד' %}">{{ p.get_role_display }}</td>
+<td data-l="{% trans 'דוא״ל' %}"><span class="ltr">{{ p.email }}</span></td><td data-l="{% trans 'מצב' %}">{% if p.is_suspended %}<span class="badge bad">{% trans "מושעה" %}</span>{% elif p.email_verified %}<span class="badge ok">{% trans "פעיל" %}</span>{% else %}<span class="badge wait">{% trans "דוא״ל לא אומת" %}</span>{% endif %}</td>
+<td class="acts">{% if p.pk != user.pk %}<form method="post" action="{% url 'ops:user_suspend' p.pk %}" {% if not p.is_suspended %}data-confirm="{% trans 'להשעות את החשבון? בקשות פתוחות יבוטלו.' %}"{% endif %}>{% csrf_token %}<input type="hidden" name="suspended" value="{% if p.is_suspended %}0{% else %}1{% endif %}">
+<button class="btn sm {% if p.is_suspended %}secondary{% else %}danger-ghost{% endif %}" type="submit">{% if p.is_suspended %}{% trans "הסרת השעיה" %}{% else %}{% trans "השעיה" %}{% endif %}</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block back_url %}{% url 'ops:groups' %}{% endblock %}
+{% block bar_title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="row spread wrap"><h1 style="font-size:1.3rem">{{ group.name }}</h1>
+  <span class="row" style="gap:6px">{% if group.is_demo %}<span class="badge demo plain">{% trans "דמו" %}</span>{% endif %}<span class="badge {% if group.is_active %}ok{% else %}bad{% endif %}">{% if group.is_active %}{% trans "פעילה" %}{% else %}{% trans "מושבתת" %}{% endif %}</span></span></div>
+<div class="section-title"><h2>{% trans "חברים" %}</h2></div>
+<div class="card" style="padding:0"><table class="rtable"><thead><tr><th>{% trans "שם" %}</th><th>{% trans "תפקיד" %}</th><th>{% trans "חברות" %}</th><th></th></tr></thead><tbody>
+{% for m in memberships %}<tr><td class="main">{{ m.user.get_full_name|default:"—" }}</td><td data-l="{% trans 'תפקיד' %}">{{ m.user.get_role_display }}{% if m.is_coordinator %} · {% trans "מרכז/ת" %}{% endif %}</td>
+<td data-l="{% trans 'חברות' %}"><span class="badge {% if m.status == 'active' %}ok{% elif m.status == 'pending' %}wait{% else %}bad{% endif %}">{{ m.get_status_display }}</span></td>
+<td class="acts"><form method="post" class="row">{% csrf_token %}<input type="hidden" name="action" value="membership"><input type="hidden" name="membership" value="{{ m.pk }}">
+{% if m.status != 'active' %}<button class="btn sm" name="status" value="active" type="submit">{% trans "אישור" %}</button>{% endif %}
+{% if m.status != 'removed' %}<button class="btn danger-ghost sm" name="status" value="removed" type="submit">{% trans "הסרה" %}</button>{% endif %}</form></td></tr>
+{% empty %}<tr><td class="muted">{% trans "אין חברים עדיין." %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="grid2">
+<div class="card"><h2>{% trans "הזמנות" %}</h2>
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="invite">
+    <div class="chips"><label class="chip"><input type="radio" name="role" value="parent" checked><span>{% trans "הורה" %}</span></label><label class="chip"><input type="radio" name="role" value="caregiver"><span>{% trans "מסייע/ת" %}</span></label></div>
+    <div class="field"><label for="max_uses">{% trans "מספר שימושים" %}</label><input id="max_uses" type="number" inputmode="numeric" name="max_uses" min="1" max="50" value="1"></div>
+    <button class="btn secondary block" type="submit">{% trans "יצירת הזמנה" %}</button></form>
+  {% for i in invitations %}<div class="row spread wrap" style="border-block-start:1px solid var(--line);padding-block-start:var(--s3)"><div><span class="codebox ltr">{{ i.code }}</span>
+    <div class="small muted" style="margin-block-start:4px">{{ i.get_role_display }} · {{ i.use_count }}/{{ i.max_uses }} · {% if i.is_usable %}{% trans "עד" %} {{ i.expires_at|date:"j/n/Y" }}{% else %}{% trans "לא בתוקף" %}{% endif %}</div></div>
+    {% if i.is_usable %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="invitation" value="{{ i.pk }}"><button class="btn danger-ghost sm" type="submit">{% trans "ביטול" %}</button></form>{% endif %}</div>
+  {% empty %}<p class="muted small">{% trans "אין הזמנות." %}</p>{% endfor %}
+</div>
+<div class="stack">
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="add_coordinator"><h2>{% trans "שיוך רכז/ת" %}</h2>
+  <p class="help">{% trans "חשבון רכז/ת נוצר על ידי צוות הפיילוט בפקודת create_staff." %}</p>
+  <div class="field"><label for="email">{% trans "דוא״ל הרכז/ת" %}</label><input id="email" name="email" type="email" dir="ltr" inputmode="email" required></div>
+  <button class="btn secondary block" type="submit">{% trans "שיוך" %}</button></form>
+<form method="post" data-confirm="{% trans 'לשנות את מצב הקבוצה?' %}">{% csrf_token %}<button class="btn danger-ghost block" name="action" value="toggle_active" type="submit">{% if group.is_active %}{% trans "השבתת הקבוצה" %}{% else %}{% trans "הפעלת הקבוצה" %}{% endif %}</button></form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "מסייעים" %}</h1></div>
+<nav class="filters" aria-label="{% trans 'סינון' %}">
+  <a href="?status=queue" {% if status == 'queue' %}aria-current="true"{% endif %}>{% trans "תור בדיקה" %}</a>
+  {% for value, label in statuses %}<a href="?status={{ value }}" {% if status == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if profiles %}
+<div class="list">
+{% for p in profiles %}
+  <a class="item" href="{% url 'ops:caregiver_detail' p.pk %}"><span class="avatar" style="width:40px;height:40px;font-size:1rem">{{ p.user.first_name|slice:":1" }}</span>
+    <span class="body"><span class="t">{{ p.user.get_full_name|default:"—" }}{% if p.user.is_demo %} <span class="badge demo plain">{% trans "דמו" %}</span>{% endif %}</span>
+      <span class="d">{{ p.area.name|default:"—" }} · {{ p.get_verification_status_display }}</span></span>
+    <svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><h2>{% if status == 'queue' %}{% trans "התור ריק" %}{% else %}{% trans "אין רשומות" %}{% endif %}</h2><p>{% trans "אין מסייעים בסטטוס הזה כרגע." %}</p></div>
+{% endif %}
+{% endblock %}

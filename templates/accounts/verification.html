@@ -1,0 +1,29 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% if profile.is_approved %}{% url 'accounts:account' %}{% else %}{% url 'home' %}{% endif %}{% endblock %}
+{% block bar_title %}{% trans "בדיקת צוות הפיילוט" %}{% endblock %}
+{% block content %}
+<div class="statebox {% if profile.is_approved %}ok{% elif profile.verification_status == 'rejected' or profile.verification_status == 'suspended' %}bad{% elif profile.verification_status == 'not_started' %}neutral{% else %}wait{% endif %}">
+  <span class="big"><svg class="ico" aria-hidden="true"><use href="#{% if profile.is_approved %}i-check{% elif profile.verification_status == 'submitted' %}i-clock{% else %}i-shield{% endif %}"/></svg></span>
+  <div><p class="small">{% trans "הסטטוס שלך" %}</p><h2>{{ profile.get_verification_status_display }}</h2></div>
+</div>
+<div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "הסטטוס נקבע רק על ידי מנהל/ת פיילוט. ״אושר/ה להופעה באיתור״ אינו אישור משפטי, אינו בדיקת רקע ואינו היתר לטפל בילדים." %} <a href="{% url 'what_we_check' %}">{% trans "פירוט" %}</a></span></div>
+<div class="card">
+  <h2>{% trans "מסמכים" %}</h2>
+  {% if uploads_on %}
+    <p class="small muted">{% trans "המסמכים נשמרים באחסון פרטי, נגישים רק לצוות הפיילוט, וכל צפייה בהם נרשמת." %}</p>
+    <form method="post" enctype="multipart/form-data" class="stack" novalidate>{% csrf_token %}<input type="hidden" name="action" value="upload">
+      {% include "_form.html" with form=doc_form %}
+      <button class="btn secondary block" type="submit">{% trans "העלאה" %}</button></form>
+    <ul class="timeline">{% for d in documents %}<li><svg class="ico sm" aria-hidden="true"><use href="#i-doc"/></svg>{{ d.get_kind_display }} · {{ d.uploaded_at|date:"j/n/Y" }}</li>{% empty %}<li>{% trans "לא הועלו מסמכים." %}</li>{% endfor %}</ul>
+  {% else %}
+    <p class="muted small">{% trans "העלאת מסמכים דרך האתר אינה פעילה כרגע. צוות הפיילוט ייצור איתך קשר לגבי המשך התהליך. אין לשלוח מסמכים מזהים בהודעות." %}</p>
+  {% endif %}
+</div>
+{% if reviews %}<details class="fold card flat"><summary>{% trans "היסטוריית סטטוס" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="timeline">
+{% for r in reviews %}<li><span>{{ r.created_at|date:"j/n/Y H:i" }}</span><span>{{ r.get_to_status_display }}</span></li>{% endfor %}</ul></details>{% endif %}
+{% if can_submit %}
+  <a class="btn ghost block" href="{% url 'accounts:profile' %}">{% trans "עריכת הפרופיל לפני ההגשה" %}</a>
+  <form method="post" class="actionbar">{% csrf_token %}<input type="hidden" name="action" value="submit">
+    <button class="btn lg" type="submit">{% trans "הגשת הפרופיל לבדיקה" %}</button></form>
+{% endif %}
+{% endblock %}

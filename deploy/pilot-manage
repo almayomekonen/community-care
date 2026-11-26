@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run a management command inside the container as the same unprivileged user as the web server,
+# so files it creates on the data disk stay writable by the site.  Example: pilot-manage pilot_preflight
+cd /app
+export HOME=/tmp
+if [ "$(id -u)" = "0" ]; then exec setpriv --reuid=pilot --regid=pilot --init-groups python manage.py "$@"; fi
+exec python manage.py "$@"

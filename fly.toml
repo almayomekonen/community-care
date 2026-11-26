@@ -1,0 +1,38 @@
+# Fly.io staging configuration. Contains NO secrets: those are set with `fly secrets set` (see docs/STAGING_DEPLOYMENT.md).
+app = "CHANGE-ME-pilot-staging"          # choose a unique name; the site will be https://<name>.fly.dev
+primary_region = "fra"                   # Frankfurt (EU). Confirm data-location requirements with your lawyer.
+
+[env]
+  DEBUG = "false"
+  CACHE_BACKEND = "database"
+  NOTIFICATION_PROVIDER = "email"
+  CLIENT_IP_HEADER = "Fly-Client-IP"     # set by Fly's proxy. Confirm with launch checklist step 1 (two networks, two addresses).
+  DATABASE_URL = "sqlite:////data/pilot.sqlite3"
+  PRIVATE_STORAGE_ROOT = "/data/private_storage"
+  MAPS_PROVIDER = "osm"
+  VIDEO_PROVIDER = "manual"              # change to "zoom" after the Zoom secrets are set and zoom_check passes
+
+[mounts]
+  source = "pilot_data"                  # persistent disk for the database (survives deploys and restarts)
+  destination = "/data"
+
+# Database migrations run at container start (deploy/entrypoint.sh), because the data disk is only
+# attached to the running machine. Keep this app on ONE machine while it uses the SQLite file.
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

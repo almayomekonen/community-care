@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{# Sub-screen: back button + title in the app bar, no tab bar (a sticky action bar may take its place). #}
+{% block body_class %}subscreen{% endblock %}
+{% block appbar %}
+  <a class="iconbtn" href="{% block back_url %}{% url 'home' %}{% endblock %}" aria-label="{% trans 'חזרה' %}"><svg class="ico flip"><use href="#i-back"/></svg></a>
+  <div class="appbar-title">{% block bar_title %}{% endblock %}</div>
+{% endblock %}
+{% block tabbar %}{% endblock %}
+{% block footnote %}{% endblock %}

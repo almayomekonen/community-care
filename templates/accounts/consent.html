@@ -1,0 +1,30 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% if current %}{% url 'accounts:account' %}{% else %}{% url 'home' %}{% endif %}{% endblock %}
+{% block bar_title %}{% trans "הסכמה להשתתפות" %}{% endblock %}
+{% block content %}
+{% if current %}<div class="statebox ok"><span class="big"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><div><h2>{% trans "ההסכמה פעילה" %}</h2><p>{% trans "ניתנה בתאריך" %} {{ current.granted_at|date:"j/n/Y H:i" }}</p></div></div>{% endif %}
+<div class="card">
+  <h2>{% trans "למה מסכימים" %}</h2>
+  <ul class="reasons">
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "אני משתתף/ת בפיילוט ניסיוני. בשלב הנוכחי אפשר לחפש, לפנות ולקיים שיחת היכרות בלבד." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "הסכמה זו אינה הסכמה או אישור להעברת ילד/ה בפועל לידי אדם אחר." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "פרטיי המינימליים (שם פרטי, אזור משוער, סטטוס) יוצגו למשתתפים מאושרים בקבוצה שלי בלבד." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "אם אשתף מיקום מהמכשיר, הוא ישמש רק לחיפוש מסייעים קרובים, ויישמר מעוגל לכקילומטר בלבד." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "שיחת וידאו מתקיימת ב-Zoom, שירות חיצוני, ללא הקלטה על ידי המערכת." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "אם אדווח על בעיה או ידווחו עליי, צוות הפיילוט רשאי לעיין בהודעות של אותה בקשה כדי לטפל בדיווח." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "אפשר לבטל את ההסכמה בכל רגע, ואז אפסיק להופיע באיתור ובקשות פתוחות יבוטלו." %}</span></li>
+  </ul>
+  <p class="small faint">{% trans "גרסת נוסח:" %} <span class="ltr">{{ version }}</span> · {% trans "הנוסח הוא טיוטה וטעון בדיקה משפטית לפני שימוש עם משתתפים אמיתיים." %}</p>
+</div>
+{% if history %}<details class="fold card flat"><summary>{% trans "היסטוריית הסכמות" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="timeline">
+{% for c in history %}<li><span class="ltr">{{ c.version }}</span><span>{% trans "ניתנה" %} {{ c.granted_at|date:"j/n/Y H:i" }}{% if c.withdrawn_at %} · {% trans "בוטלה" %} {{ c.withdrawn_at|date:"j/n/Y H:i" }}{% endif %}</span></li>{% endfor %}
+</ul></details>{% endif %}
+{% if current %}
+  <form method="post" data-confirm="{% trans 'לבטל את ההסכמה? בקשות פתוחות יבוטלו.' %}">{% csrf_token %}<input type="hidden" name="action" value="withdraw">
+    <button class="btn danger-ghost block" type="submit">{% trans "ביטול ההסכמה והפסקת ההשתתפות" %}</button></form>
+{% else %}
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="grant">
+    <label class="check card flat" style="flex-direction:row"><input type="checkbox" name="agree" required> <span>{% trans "קראתי ואני מסכים/ה להשתתף בפיילוט בתנאים אלה." %}</span></label>
+    <div class="actionbar"><button class="btn lg" type="submit">{% trans "אישור הסכמה" %}</button></div></form>
+{% endif %}
+{% endblock %}

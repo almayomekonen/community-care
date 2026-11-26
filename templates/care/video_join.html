@@ -1,0 +1,17 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% url 'care:request_detail' req.pk %}{% endblock %}
+{% block bar_title %}{% trans "לפני שיחת הווידאו" %}{% endblock %}
+{% block content %}
+<form method="post" class="stack">{% csrf_token %}
+  <div class="card">
+    <ul class="reasons">
+      <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "השיחה מתקיימת בשירות חיצוני (Zoom) ובכפוף לתנאיו ולמדיניות הפרטיות שלו." %}</span></li>
+      <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "השיחה אינה מוקלטת על ידי המערכת, ואין להקליט אותה ללא הסכמת כל המשתתפים." %}</span></li>
+      <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "מומלץ שלא לחשוף כתובת מדויקת או פרטים רגישים על ילדים בשיחה." %}</span></li>
+      <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "השיחה היא היכרות בלבד, ואינה מהווה אישור להעברת ילד/ה." %}</span></li>
+    </ul>
+  </div>
+  <label class="check card flat" style="flex-direction:row"><input type="checkbox" name="agree" required> <span>{% trans "הבנתי ואני מסכים/ה להצטרף." %}</span></label>
+  <div class="actionbar"><button class="btn lg" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg>{% trans "מעבר לשיחה" %}</button></div>
+</form>
+{% endblock %}

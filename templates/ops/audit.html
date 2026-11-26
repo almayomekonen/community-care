@@ -1,0 +1,13 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block back_url %}{% url 'ops:dashboard' %}{% endblock %}
+{% block bar_title %}{% trans "יומן ביקורת" %}{% endblock %}
+{% block content %}
+<form method="get" class="row"><label class="sr" for="action">{% trans "סינון לפי פעולה" %}</label><input class="input grow" dir="ltr" id="action" name="action" value="{{ action }}" placeholder="request. / verification.">
+<button class="btn narrow" type="submit">{% trans "סינון" %}</button></form>
+<div class="card" style="padding:0"><table class="rtable"><thead><tr><th>{% trans "פעולה" %}</th><th>{% trans "זמן" %}</th><th>{% trans "מבצע/ת" %}</th><th>{% trans "יעד" %}</th><th>{% trans "פרטים" %}</th></tr></thead><tbody>
+{% for e in events %}<tr><td class="main"><span class="ltr">{{ e.action }}</span></td><td data-l="{% trans 'זמן' %}"><span class="ltr">{{ e.created_at|date:"j/n/Y H:i:s" }}</span></td>
+<td data-l="{% trans 'מבצע/ת' %}">{% if e.actor %}<span class="ltr">#{{ e.actor.pk }}</span> {{ e.actor.get_role_display }}{% else %}{% trans "מערכת" %}{% endif %}</td>
+<td data-l="{% trans 'יעד' %}"><span class="ltr">{{ e.target_type }} {{ e.target_id }}</span></td><td data-l="{% trans 'פרטים' %}"><span class="ltr small">{{ e.metadata }}</span></td></tr>
+{% empty %}<tr><td class="muted">{% trans "אין אירועים." %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

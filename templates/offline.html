@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% load i18n %}
+{% block body_class %}{% endblock %}{% block tabbar %}{% endblock %}{% block footnote %}{% endblock %}
+{% block content %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><h1>{% trans "אין חיבור לאינטרנט" %}</h1><p>{% trans "לא הצלחנו לטעון את המסך. בדקו את החיבור ונסו שוב." %}</p><a class="btn" href="{% url 'home' %}">{% trans "ניסיון חוזר" %}</a></div>{% endblock %}

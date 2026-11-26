@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><div><h1>{% blocktrans with name=user.first_name %}שלום {{ name }}{% endblocktrans %}</h1>
+  <p class="sub">{% if not ready %}{% trans "עוד כמה צעדים קצרים ואפשר להתחיל." %}{% elif user.is_parent %}{% trans "אנחנו כאן כשהסידור הרגיל נופל." %}{% else %}{% trans "תודה שאת/ה חלק מהמעגל." %}{% endif %}</p></div></div>
+
+{% if not ready %}
+  <div class="card">
+    <div class="row spread"><h2>{% trans "ההצטרפות שלך" %}</h2><span class="small muted">{{ done_count }}/{{ steps|length }}</span></div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ progress }}%"></i></div>
+    {% if next_step %}<a class="btn lg block" href="{% url next_step.url %}">{{ next_step.label }}</a>
+    {% if next_step.note %}<p class="small muted center">{{ next_step.note }}</p>{% endif %}{% endif %}
+  </div>
+  <ol class="list steps">
+  {% for step in steps %}
+    {% if step.done %}<li class="item done"><span class="num"><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg></span><span class="body"><span class="t">{{ step.label }}</span></span><span class="sr">{% trans "הושלם" %}</span></li>
+    {% else %}<li><a class="item {% if step == next_step %}next{% endif %}" href="{% url step.url %}"><span class="num">{{ forloop.counter }}</span>
+      <span class="body"><span class="t">{{ step.label }}</span>{% if step.note %}<span class="d">{{ step.note }}</span>{% endif %}</span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a></li>{% endif %}
+  {% endfor %}
+  </ol>
+{% elif user.is_parent %}
+  <div class="hero">
+    <h2>{% trans "צריך/ה השגחה לילד/ה?" %}</h2>
+    <p>{% trans "ספרו מתי ובאיזה אזור, ונראה מי מהמסייעים שאושרו בקהילה שלכם פנוי." %}</p>
+    <a class="btn lg block" href="{% url 'care:request_new' %}"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>{% trans "אני צריך/ה השגחה" %}</a>
+  </div>
+  {% if active_requests %}
+    <div class="section-title"><h2>{% trans "הבקשות הפעילות שלי" %}</h2><a class="btn ghost sm" href="{% url 'care:request_list' %}">{% trans "לכל הבקשות" %}</a></div>
+    {% for req in active_requests %}{% include "_request_card.html" %}{% endfor %}
+  {% endif %}
+  <div class="card flat">
+    <h2>{% trans "מה קורה אחרי הבקשה" %}</h2>
+    <ol class="how small">
+      <li><span class="n">1</span><span>{% trans "בוחרים מסייע/ת מהרשימה או מהמפה, ורואים מה נבדק לגביו/ה." %}</span></li>
+      <li><span class="n">2</span><span>{% trans "המסייע/ת עונה אם הוא/היא זמין/ה." %}</span></li>
+      <li><span class="n">3</span><span>{% trans "שיחת וידאו קצרה להיכרות, ואז ההחלטה שלך." %}</span></li>
+    </ol>
+  </div>
+  <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "שלב ניסיון: אפשר לחפש, לפנות ולקיים שיחת היכרות. העברת ילד/ה בפועל עדיין לא מופעלת." %}</span></div>
+{% else %}
+  {% if nav_badge %}
+  <a class="hero" href="{% url 'care:request_list' %}" style="text-decoration:none">
+    <h2>{% blocktrans count n=nav_badge %}בקשה אחת ממתינה לתשובתך{% plural %}{{ n }} בקשות ממתינות לתשובתך{% endblocktrans %}</h2>
+    <p>{% trans "הורה מהקהילה שלך מחפש/ת השגחה. שום דבר לא נקבע בלי תשובה שלך." %}</p>
+    <span class="btn lg block">{% trans "מעבר לבקשות" %}</span>
+  </a>
+  {% endif %}
+  <div class="card">
+    <div class="row"><span class="avatar"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></span>
+      <div class="grow"><h2>{% if user.caregiver_profile.unavailable_now %}{% trans "מוסתר/ת מהאיתור" %}{% else %}{% trans "מופיע/ה באיתור" %}{% endif %}</h2>
+      <p class="small muted">{% if user.caregiver_profile.unavailable_now %}{% trans "סימנת שאינך זמין/ה כרגע." %}{% elif next_windows %}{% trans "החלון הקרוב:" %} {{ next_windows.0.start|date:"D j/n" }} <span class="ltr">{{ next_windows.0.start|date:"H:i" }}–{{ next_windows.0.end|date:"H:i" }}</span>{% else %}{% trans "אין חלונות זמינות עתידיים." %}{% endif %}</p></div></div>
+    <a class="btn secondary block" href="{% url 'care:availability' %}">{% trans "עדכון זמינות" %}</a>
+  </div>
+  {% if active_requests %}
+    <div class="section-title"><h2>{% trans "בקשות פעילות" %}</h2></div>
+    {% for req in active_requests %}{% include "_request_card.html" %}{% endfor %}
+  {% elif not nav_badge %}
+    <div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span><h2>{% trans "אין בקשות כרגע" %}</h2><p>{% trans "כשהורה מהקהילה שלך יחפש השגחה ויפנה אליך, הבקשה תופיע כאן." %}</p></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

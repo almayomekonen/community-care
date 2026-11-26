@@ -1,0 +1,10 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% url 'accounts:account' %}{% endblock %}
+{% block bar_title %}{% trans "מחיקת החשבון" %}{% endblock %}
+{% block content %}
+<form method="post" class="stack" novalidate>{% csrf_token %}
+  <div class="note bad"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "הפרטים האישיים, הפרופיל, הזמינות והמסמכים שלך יימחקו, ובקשות פתוחות יבוטלו. רשומות סטטוס אנונימיות נשמרות לצורך בקרת הפיילוט. לא ניתן לבטל פעולה זו." %}</span></div>
+  <div class="card">{% include "_form.html" %}</div>
+  <div class="actionbar"><button class="btn danger lg" type="submit">{% trans "מחיקה לצמיתות" %}</button></div>
+</form>
+{% endblock %}

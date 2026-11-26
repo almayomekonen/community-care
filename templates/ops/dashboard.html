@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "בקרת הפיילוט" %}</h1></div>
+<div class="tiles">
+  <a class="tile {% if counts.review_queue %}alert{% endif %}" href="{% url 'ops:caregivers' %}"><span class="n">{{ counts.review_queue }}</span><span class="l">{% trans "מסייעים לבדיקה" %}</span></a>
+  <a class="tile {% if counts.pending_members %}alert{% endif %}" href="{% url 'ops:groups' %}"><span class="n">{{ counts.pending_members }}</span><span class="l">{% trans "בקשות הצטרפות" %}</span></a>
+  {% if counts.concerns %}<a class="tile alert" href="{% url 'ops:concerns' %}"><span class="n">{{ counts.concerns }}</span><span class="l">{% trans "דיווחים פתוחים" %}</span></a>{% endif %}
+  {% if counts.intro_waiting %}<a class="tile alert" href="{% url 'ops:requests' %}?status=accepted"><span class="n">{{ counts.intro_waiting }}</span><span class="l">{% trans "שיחות היכרות ממתינות לקישור" %}</span></a>{% endif %}
+  <a class="tile" href="{% url 'ops:requests' %}"><span class="n">{{ counts.open_requests }}</span><span class="l">{% trans "בקשות פעילות" %}</span></a>
+  <a class="tile" href="{% url 'ops:requests' %}?status=dry_run_completed"><span class="n">{{ counts.completed }}</span><span class="l">{% trans "סוכמו (שלב ניסיון)" %}</span></a>
+</div>
+
+<div class="card killbox">
+  <div class="row"><span class="item" style="padding:0;min-height:0;width:auto"><span class="lead bad"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span></span><h2>{% trans "מתג חירום" %}</h2></div>
+  {% if config.kill_switch_active %}
+    <div class="note bad" role="alert"><span>{% trans "פעיל: איתור, בקשות חדשות, אישורים ושיחות וידאו מושבתים." %}{% if config.kill_switch_reason %} · {{ config.kill_switch_reason }}{% endif %}</span></div>
+    <form method="post" action="{% url 'ops:kill_switch' %}">{% csrf_token %}<input type="hidden" name="active" value="0">
+      <button class="btn secondary block" type="submit">{% trans "כיבוי מתג החירום וחידוש הפעילות" %}</button></form>
+  {% else %}
+    <form method="post" action="{% url 'ops:kill_switch' %}" class="stack" data-confirm="{% trans 'להשבית מיד את האיתור והבקשות לכל המשתתפים?' %}">{% csrf_token %}<input type="hidden" name="active" value="1">
+      <div class="field"><label for="reason">{% trans "סיבה (נרשמת ביומן)" %}</label><input id="reason" name="reason" maxlength="250"></div>
+      <button class="btn danger block" type="submit">{% trans "השבתה מיידית של איתור ובקשות" %}</button></form>
+  {% endif %}
+</div>
+
+<div class="grid2">
+  <div>
+    <div class="section-title" style="margin-block-end:var(--s2)"><h2>{% trans "אפשרויות" %}</h2></div>
+    <div class="list">
+      {% for key, label, enabled in flags %}
+      <form method="post" action="{% url 'ops:flag_set' %}" style="padding-inline:var(--s4)">{% csrf_token %}
+        <input type="hidden" name="key" value="{{ key }}"><input type="hidden" name="enabled" value="{% if enabled %}0{% else %}1{% endif %}">
+        <button class="switch sm" type="submit" role="switch" aria-checked="{% if enabled %}true{% else %}false{% endif %}"><span class="grow">{{ label }}</span><span class="track" aria-hidden="true"></span></button></form>
+      {% endfor %}
+    </div>
+    <p class="help" style="margin-block-start:var(--s2)">{% trans "העלאת מסמכים כבויה כברירת מחדל עד לבדיקת פרטיות ומשפט." %}</p>
+  </div>
+  <div class="card">
+    <h2>{% trans "אינטגרציות" %}</h2>
+    <dl class="facts">
+      <dt>{% trans "מפות" %}</dt><dd><span class="ltr">{{ integrations.maps.active }}</span></dd>
+      <dt>{% trans "וידאו" %}</dt><dd><span class="ltr">{{ integrations.video.active }}</span></dd>
+      <dt>{% trans "הודעות" %}</dt><dd><span class="ltr">{{ integrations.notifications }}</span></dd>
+      <dt>{% trans "הכתובת שלך לפי השרת" %}</dt><dd><span class="ltr">{{ seen_address }}</span></dd>
+      <dt>{% trans "העברת ילדים בפועל" %}</dt><dd><span class="badge bad">{% trans "מושבת בקוד" %}</span></dd>
+    </dl>
+    {% if integrations.maps.problem %}<div class="note bad small"><span class="ltr" style="text-align:start">{{ integrations.maps.problem }}</span></div>{% endif %}
+    {% if integrations.video.problem %}<div class="note bad small"><span class="ltr" style="text-align:start">{{ integrations.video.problem }}</span></div>{% endif %}
+    <p class="help">{% trans "מפתחות וסודות מוגדרים רק במשתני סביבה בשרת, ואינם מוצגים כאן." %}</p>
+  </div>
+</div>
+
+<details class="fold card"><summary>{% trans "הגדרות פיילוט" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
+  <form method="post" action="{% url 'ops:config_update' %}" class="stack">{% csrf_token %}
+    <div class="field"><label for="exp">{% trans "דקות עד פקיעת בקשה ללא מענה" %}</label><input id="exp" name="request_expiry_minutes" type="number" inputmode="numeric" min="5" max="1440" value="{{ config.request_expiry_minutes }}"></div>
+    <div class="field"><label for="ret">{% trans "ימי שמירת נתונים סגורים" %}</label><input id="ret" name="retention_days" type="number" inputmode="numeric" min="7" max="730" value="{{ config.retention_days }}"></div>
+    <div class="field"><label for="cv">{% trans "גרסת נוסח ההסכמה" %}</label><input id="cv" dir="ltr" name="consent_version" maxlength="20" value="{{ config.consent_version }}">
+      <div class="help">{% trans "שינוי הגרסה מחייב את כל המשתתפים לאשר מחדש." %}</div></div>
+    <button class="btn secondary block" type="submit">{% trans "שמירה" %}</button>
+  </form>
+</details>
+
+<div class="list">
+  <a class="item" href="{% url 'ops:concerns' %}"><span class="lead bad"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span class="body"><span class="t">{% trans "דיווחים על בעיות" %}</span><span class="d">{% trans "פניות ממשתתפים וטיפול בהן" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  <a class="item" href="{% url 'ops:audit' %}"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="body"><span class="t">{% trans "יומן ביקורת" %}</span><span class="d">{% trans "מי עשה מה ומתי" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  <form method="post" action="{% url 'ops:export_requests' %}" data-noprogress>{% csrf_token %}<button class="item" type="submit"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span><span class="body"><span class="t">{% trans "הורדת ייצוא CSV" %}</span><span class="d">{% trans "סטטוסים וזמנים בלבד, ללא פרטים אישיים. נרשם ביומן." %}</span></span></button></form>
+</div>
+{% endblock %}

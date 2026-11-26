@@ -1,0 +1,12 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block back_url %}{% url 'ops:dashboard' %}{% endblock %}
+{% block bar_title %}{% trans "דיווחים על בעיות" %}{% endblock %}
+{% block content %}
+<nav class="filters" aria-label="{% trans 'סינון' %}"><a href="?show=open" {% if show == 'open' %}aria-current="true"{% endif %}>{% trans "פתוחים" %}</a><a href="?show=all" {% if show != 'open' %}aria-current="true"{% endif %}>{% trans "הכול" %}</a></nav>
+{% if items %}<div class="list">
+{% for c in items %}<a class="item" href="{% url 'ops:concern_detail' c.pk %}"><span class="lead {% if c.status == 'closed' %}{% elif c.category == 'safety' %}bad{% else %}warn{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span>
+  <span class="body"><span class="t">{{ c.get_category_display }}</span><span class="d">{{ c.created_at|date:"j/n H:i" }} · {{ c.get_status_display }}{% if c.request_id %} · {% trans "בקשה" %} <span class="ltr">#{{ c.request_id }}</span>{% endif %}</span></span>
+  <svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>{% endfor %}
+</div>{% else %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><h2>{% trans "אין דיווחים פתוחים" %}</h2></div>{% endif %}
+{% endblock %}

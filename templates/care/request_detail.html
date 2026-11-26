@@ -1,0 +1,203 @@
+{% extends "sub.html" %}{% load i18n static %}
+{% block html_class %}{% if candidates %}wide{% endif %}{% endblock %}
+{% block back_url %}{% if user.is_pilot_admin %}{% url 'ops:requests' %}{% else %}{% url 'care:request_list' %}{% endif %}{% endblock %}
+{% block bar_title %}{% if is_parent and req.status == 'draft' %}{% trans "בחירת מסייע/ת" %}{% else %}{% trans "בקשת השגחה" %} <span class="ltr">#{{ req.pk }}</span>{% endif %}{% endblock %}
+{% block content %}
+
+{# ---------- status ---------- #}
+{% if req.status == 'sent' or req.status == 'accepted' %}
+<div class="card">
+  <ol class="tracker" aria-label="{% trans 'התקדמות הבקשה' %}">
+    <li class="done"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "נשלחה" %}</li>
+    <li class="{% if req.status == 'accepted' %}done{% else %}now{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% if req.status == 'accepted' %}{% trans "זמין/ה" %}{% else %}{% trans "תשובה" %}{% endif %}</li>
+    <li class="{% if req.status == 'accepted' and meeting %}done{% elif req.status == 'accepted' %}now{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "היכרות" %}</li>
+    <li class="{% if req.status == 'accepted' and meeting %}now{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "החלטה" %}</li>
+  </ol>
+  <p class="small muted center">
+    {% if req.status == 'sent' and is_parent %}{% blocktrans with name=req.caregiver.public_name t=req.expires_at|date:"H:i" %}מחכים לתשובה מ{{ name }} – עד השעה {{ t }}, ואז הבקשה תפוג{% endblocktrans %}
+    {% elif req.status == 'sent' %}{% blocktrans with t=req.expires_at|date:"H:i" %}הבקשה ממתינה לתשובתך עד {{ t }}.{% endblocktrans %}
+    {% elif is_parent and meeting %}{% trans "שיחת ההיכרות מוכנה. אחריה – ההחלטה אצלך." %}
+    {% elif is_parent %}{% blocktrans with name=req.caregiver.public_name %}{{ name }} זמין/ה. השלב הבא: שיחת היכרות קצרה, ואז ההחלטה אצלך.{% endblocktrans %}
+    {% else %}{% trans "ענית שאת/ה זמין/ה. ההורה יכול/ה לבקש שיחת היכרות קצרה, ואז להחליט." %}{% endif %}
+  </p>
+</div>
+{% elif req.status == 'dry_run_completed' %}
+<div class="statebox ok"><span class="big"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><div><h2>{% if is_parent %}{% blocktrans with name=req.caregiver.public_name %}החלטת להמשיך עם {{ name }}{% endblocktrans %}{% else %}{% trans "ההורה החליט/ה להמשיך" %}{% endif %}</h2><p>{% trans "ההחלטה נרשמה." %}</p></div></div>
+<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "שלב ניסיון: התהליך מסתיים כאן. המערכת עדיין אינה מסדרת השגחה בפועל, ואין להעביר ילד/ה על סמך התיאום הזה." %}</span></div>
+{% elif req.status == 'declined' or req.status == 'expired' or req.status == 'cancelled' %}
+<div class="statebox {% if req.status == 'declined' %}bad{% else %}neutral{% endif %}"><span class="big"><svg class="ico" aria-hidden="true"><use href="#{% if req.status == 'expired' %}i-clock{% else %}i-x{% endif %}"/></svg></span>
+  <div><h2>{{ req.get_status_display }}</h2><p>{% if req.status == 'declined' %}{% trans "אפשר לפנות למסייע/ת אחר/ת בבקשה חדשה." %}{% elif req.status == 'expired' %}{% trans "לא התקבלה תשובה בזמן." %}{% else %}{% trans "הבקשה בוטלה ואינה פעילה." %}{% endif %}</p></div></div>
+{% if is_parent %}<a class="btn block" href="{% url 'care:request_new' %}">{% trans "חיפוש מסייע/ת אחר/ת" %}</a>{% endif %}
+{% endif %}
+
+{# ---------- summary ---------- #}
+{% if is_parent and req.status == 'draft' %}
+<div class="card flat" style="padding:12px 14px">
+  <div class="summary-line" style="color:var(--ink)">
+    <span><svg class="ico sm" aria-hidden="true"><use href="#i-cal"/></svg>{{ req.start|date:"D j/n" }} <span class="ltr">{{ req.start|date:"H:i" }}–{{ req.end|date:"H:i" }}</span></span>
+    <span><svg class="ico sm" aria-hidden="true"><use href="#i-pin"/></svg>{% if req.origin_lat is not None %}{% trans "ליד מיקומך המשוער" %} ({{ req.area.name }}){% else %}{{ req.area.name }}{% endif %} · {% blocktrans with km=req.radius_km %}עד {{ km }} ק״מ{% endblocktrans %}</span>
+    <span><svg class="ico sm" aria-hidden="true"><use href="#i-kids"/></svg>{{ req.children_count }} · {% trans "גילאי" %} {{ req.age_band_labels|join:", " }}</span>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <dl class="facts">
+    <dt><svg class="ico sm" aria-hidden="true"><use href="#i-cal"/></svg>{% trans "מתי" %}</dt><dd>{{ req.start|date:"l, j בF" }} · <span class="ltr">{{ req.start|date:"H:i" }}–{{ req.end|date:"H:i" }}</span></dd>
+    <dt><svg class="ico sm" aria-hidden="true"><use href="#i-pin"/></svg>{% trans "אזור משוער" %}</dt><dd>{{ req.area.name }}</dd>
+    <dt><svg class="ico sm" aria-hidden="true"><use href="#i-kids"/></svg>{% trans "ילדים" %}</dt><dd>{{ req.children_count }} · {% trans "גילאי" %} {{ req.age_band_labels|join:", " }}</dd>
+    {% if req.requirements %}<dt><svg class="ico sm" aria-hidden="true"><use href="#i-doc"/></svg>{% trans "צרכים" %}</dt><dd>{{ req.requirements }}</dd>{% endif %}
+    {% if is_parent or user.is_pilot_admin %}{% if req.caregiver %}<dt><svg class="ico sm" aria-hidden="true"><use href="#i-user"/></svg>{% trans "מסייע/ת" %}</dt><dd>{{ req.caregiver.public_name }}{% if req.status == 'sent' or req.status == 'accepted' %} · <a href="{% url 'care:caregiver_profile' req.pk req.caregiver.pk %}">{% trans "מה נבדק?" %}</a>{% endif %}</dd>{% endif %}{% endif %}
+    {% if not is_parent %}<dt><svg class="ico sm" aria-hidden="true"><use href="#i-user"/></svg>{% trans "הורה" %}</dt><dd>{{ req.parent.public_name }}</dd>{% endif %}
+  </dl>
+  <span class="badge wait wrap" style="align-self:flex-start">{{ req.get_mode_display }}</span>
+</div>
+
+{% endif %}
+
+{# ---------- matches (parent, draft) ---------- #}
+{% if is_parent and req.status == 'draft' %}
+  {% if discovery_error %}
+    <div class="empty"><span class="art" style="background:var(--danger-bg);color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><h2>{% trans "אי אפשר לחפש כרגע" %}</h2><p role="alert">{{ discovery_error }}</p></div>
+  {% elif not candidates %}
+    <div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span>
+      <h2>{% trans "לא נמצאו מסייעים מתאימים" %}</h2>
+      <p>{% trans "אף מסייע/ת מאושר/ת מהקבוצה שלך לא סימנ/ה זמינות לכל חלון הזמן, בטווח המרחק שבחרת." %}</p>
+      <ul><li>{% trans "נסו חלון זמן קצר יותר או מרחק גדול יותר." %}</li>
+          <li>{% trans "פנו לרשת התמיכה הרגילה שלכם: משפחה, חברים, הורים אחרים מהגן." %}</li>
+          <li>{% trans "זכרו: בשלב הניסיון המערכת עדיין אינה מסדרת השגחה בפועל." %}</li></ul>
+      <a class="btn" href="{% url 'care:request_new' %}">{% trans "שינוי הבקשה" %}</a>
+    </div>
+  {% else %}
+    <div class="section-title"><h2>{% blocktrans count n=candidates|length %}מסייע/ת אחד/ת מתאים/ה{% plural %}{{ n }} מסייעים מתאימים{% endblocktrans %}</h2></div>
+    <p class="small muted">{% trans "מסייעים מהקהילה שלך שעברו את תהליך הבדיקה של הפיילוט וסימנו שהם פנויים. לפי מרחק בקו אווירי; המיקום במפה משוער – לא כתובת." %}</p>
+    {% if map_notice == 'not_configured' and debug_mode %}<div class="note info"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "הערת פיתוח: לא הוגדר ספק מפות (MAPS_PROVIDER). מוצגת רשימה בלבד." %}</span></div>{% endif %}
+    {% if map_config.provider != 'none' %}
+    <div class="segmented only-mobile" role="group" aria-label="{% trans 'אופן תצוגה' %}">
+      <button type="button" data-view="map" aria-pressed="false"><svg class="ico sm" aria-hidden="true"><use href="#i-map"/></svg>{% trans "מפה" %}</button>
+      <button type="button" data-view="list" aria-pressed="true"><svg class="ico sm" aria-hidden="true"><use href="#i-list"/></svg>{% trans "רשימה" %}</button>
+    </div>{% endif %}
+    <div class="matches">
+      {% if map_config.provider != 'none' %}
+      <section id="map-panel" class="stack-s" hidden aria-label="{% trans 'מפת מסייעים (אזורים משוערים)' %}">
+        <div class="mapwrap">
+          <div id="map" data-url="{% url 'care:candidates_json' req.pk %}"></div>
+          <div class="map-loading skeleton" id="map-loading">{% trans "טוען מפה…" %}</div>
+          <div class="map-toast"><button id="search-bounds" type="button" hidden>{% trans "חיפוש באזור זה" %}</button></div>
+          <div class="carousel" id="carousel" tabindex="0" aria-label="{% trans 'מסייעים – החליקו לצדדים' %}">
+            {% for c in candidates %}
+            <article class="mini" data-id="{{ c.user.pk }}">
+              <div class="who"><span class="avatar">{{ c.user.first_name|slice:":1" }}</span>
+                <div class="grow"><div class="n">{{ c.user.public_name }}</div><div class="d">{% if c.distance_km < 1 %}{% trans "פחות מ-1 ק״מ" %}{% else %}{% blocktrans with km=c.distance_km %}כ-{{ km }} ק״מ{% endblocktrans %}{% endif %} · {{ c.profile.area.name }}</div></div>
+                <a class="btn ghost sm" href="{% url 'care:caregiver_profile' req.pk c.user.pk %}">{% trans "פרופיל" %}</a></div>
+              <form method="post" action="{% url 'care:request_action' req.pk %}">{% csrf_token %}
+                <input type="hidden" name="action" value="send"><input type="hidden" name="caregiver" value="{{ c.user.pk }}">
+                <button class="btn block" type="submit">{% trans "שליחת בקשה" %}</button></form>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+        <p id="map-status" class="small muted center" role="status" hidden></p>
+        <span id="map-texts" hidden data-error="{% trans 'לא ניתן לטעון את המפה כרגע. אפשר להמשיך עם הרשימה.' %}"
+          data-offline="{% trans 'אין חיבור לאינטרנט. המפה אינה זמינה; הרשימה מציגה את התוצאות האחרונות.' %}"
+          data-empty="{% trans 'אין מסייעים מתאימים באזור המוצג.' %}" data-approx="{% trans 'אזור משוער' %}"></span>
+      </section>{% endif %}
+      <section id="list-panel" class="stack" aria-label="{% trans 'רשימת מסייעים' %}">
+        {% for c in candidates %}
+        <article class="card candidate" data-id="{{ c.user.pk }}" tabindex="-1">
+          <div class="head"><span class="avatar">{{ c.user.first_name|slice:":1" }}</span>
+            <div class="grow"><h2>{{ c.user.public_name }}</h2>
+              <div class="small muted">{{ c.profile.area.name }} ({% trans "אזור משוער" %})</div></div>
+            <span class="badge plain">{% if c.distance_km < 1 %}{% trans "פחות מ-1 ק״מ" %}{% else %}{% blocktrans with km=c.distance_km %}כ-{{ km }} ק״מ{% endblocktrans %}{% endif %}</span></div>
+          {% if c.window %}<div class="summary-line" style="color:var(--ink)"><span><svg class="ico sm" aria-hidden="true"><use href="#i-clock"/></svg>{% trans "סימנ/ה זמינות" %} <span class="ltr">{{ c.window.start|date:"H:i" }}–{{ c.window.end|date:"H:i" }}</span></span></div>{% endif %}
+          <div class="row wrap" style="gap:6px"><span class="badge ok wrap">{% trans "אושר/ה להופעה באיתור בפיילוט" %}</span>
+            <a class="small" href="{% url 'care:caregiver_profile' req.pk c.user.pk %}" style="display:inline-flex;align-items:center;min-height:44px">{% trans "מה נבדק ומה לא?" %}</a></div>
+          <div><p class="small strong">{% trans "למה מוצג/ת" %}</p>
+            <ul class="reasons">{% for reason in c.reasons %}<li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{{ reason }}</span></li>{% endfor %}</ul></div>
+          <form method="post" action="{% url 'care:request_action' req.pk %}">{% csrf_token %}
+            <input type="hidden" name="action" value="send"><input type="hidden" name="caregiver" value="{{ c.user.pk }}">
+            <button class="btn block" type="submit"><svg class="ico sm" aria-hidden="true"><use href="#i-send"/></svg>{% trans "שליחת בקשה" %}</button></form>
+        </article>
+        {% endfor %}
+      </section>
+    </div>
+  {% endif %}
+{% endif %}
+
+{# ---------- introduction call ---------- #}
+{% if req.status == 'accepted' %}
+<div class="card" id="intro">
+  <div class="row"><span class="avatar"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg></span><div class="grow"><h2>{% trans "שיחת היכרות בווידאו" %}</h2>
+    <p class="small muted">{% trans "כ-15 דקות, ללא הקלטה." %}{% if req.intro_time %} · {% trans "מועד מוצע:" %} {{ req.intro_time|date:"D j/n" }} <span class="ltr">{{ req.intro_time|date:"H:i" }}</span>{% endif %}</p></div></div>
+  {% if not pilot_flags.video or video_provider.name == 'disabled' %}
+    <div class="note plain"><span>{% trans "שיחות וידאו אינן מופעלות כרגע." %}</span></div>
+  {% elif meeting %}
+    {% if is_parent or is_assigned_caregiver %}<a class="btn block" href="{% url 'care:video_join' req.pk %}"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg>{% trans "הצטרפות לשיחה" %}</a>
+    {% else %}<p class="small muted">{% trans "הוגדר קישור לשיחה." %}</p>{% endif %}
+  {% elif user.is_pilot_admin %}
+    {% if req.intro_requested_at %}<div class="note"><span>{% trans "ההורה ביקש/ה שיחת היכרות וממתין/ה לקישור." %}</span></div>{% endif %}
+    <form method="post" action="{% url 'ops:request_manual_link' req.pk %}" class="stack">{% csrf_token %}
+      <div class="field"><label for="url">{% trans "קישור לשיחה שיצרתם (https, zoom.us)" %}</label><input id="url" name="url" type="url" dir="ltr" inputmode="url" required></div>
+      <button class="btn secondary block" type="submit">{% trans "שמירת קישור" %}</button></form>
+  {% elif req.intro_requested_at and video_provider.can_create_automatically and is_parent %}
+    <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "לא הצלחנו ליצור את השיחה ב-Zoom כרגע. אפשר לנסות שוב, וצוות הפיילוט יכול גם להוסיף קישור ידנית." %}</span></div>
+    <form method="post" action="{% url 'care:request_action' req.pk %}">{% csrf_token %}
+      <button class="btn secondary block" name="action" value="video_create" type="submit">{% trans "ניסיון נוסף ליצור שיחה" %}</button></form>
+  {% elif req.intro_requested_at %}
+    <div class="note info"><svg class="ico sm" aria-hidden="true"><use href="#i-clock"/></svg><span>{% if is_parent %}{% trans "ביקשת שיחת היכרות. צוות הפיילוט יוסיף קישור, ותקבל/י הודעה כשהוא מוכן." %}{% else %}{% trans "ההורה ביקש/ה שיחת היכרות. הקישור יופיע כאן כשיהיה מוכן." %}{% endif %}</span></div>
+  {% elif is_parent %}
+    <form method="post" action="{% url 'care:request_action' req.pk %}" class="stack">{% csrf_token %}<input type="hidden" name="action" value="intro_request">
+      <div class="field"><label for="when">{% trans "מתי נוח לך? (לא חובה)" %}</label><input id="when" name="when" type="datetime-local" dir="ltr" min="{{ intro_min }}" max="{{ intro_max }}"></div>
+      <button class="btn block" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg>{% trans "בקשת שיחת היכרות" %}</button></form>
+    <p class="help">{% if video_provider.can_create_automatically %}{% trans "השיחה תיווצר ב-Zoom מיד עם הבקשה." %}{% else %}{% trans "צוות הפיילוט יוסיף קישור Zoom לשיחה." %}{% endif %} {% trans "אפשר גם להחליט בלי שיחה." %}</p>
+  {% else %}
+    <p class="small muted">{% trans "ההורה יכול/ה לבקש שיחת היכרות קצרה. אם יבקש/תבקש, הקישור יופיע כאן." %}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ---------- messages ---------- #}
+{% if is_parent or is_assigned_caregiver %}{% if thread or can_message %}
+<div class="card" id="chat">
+  <div class="row"><svg class="ico" style="color:var(--brand)" aria-hidden="true"><use href="#i-chat"/></svg><h2>{% trans "הודעות" %}</h2></div>
+  {% if thread %}<div class="chat">{% for m in thread %}<div class="bubble {% if m.sender_id == user.pk %}mine{% endif %}"><span class="meta">{{ m.sender.public_name|default:"—" }} · {{ m.created_at|date:"H:i" }}</span>{{ m.body|default:"—"|linebreaksbr }}</div>{% endfor %}</div>
+  {% elif can_message %}<p class="small muted">{% trans "עדיין אין הודעות. אפשר לתאם כאן את שיחת ההיכרות." %}</p>{% endif %}
+  {% if can_message %}
+  <form method="post" action="{% url 'care:request_action' req.pk %}" class="stack-s">{% csrf_token %}<input type="hidden" name="action" value="message">
+    <div class="composer"><label class="sr" for="body">{% trans "הודעה חדשה" %}</label>
+      <textarea class="input" id="body" name="body" rows="1" maxlength="500" placeholder="{% trans 'כתיבת הודעה…' %}" required></textarea>
+      <button class="iconbtn" type="submit" aria-label="{% trans 'שליחה' %}"><svg class="ico flip" aria-hidden="true"><use href="#i-send"/></svg></button></div>
+    <p class="help">{% trans "אין לשתף כתובת מדויקת, שמות ילדים או מידע רפואי." %}</p></form>
+  {% endif %}
+</div>
+{% endif %}{% endif %}
+
+{% if is_parent or is_assigned_caregiver %}{% if req.status != 'draft' %}
+<a class="btn ghost block" href="{% url 'pilot:report_concern' %}?request={{ req.pk }}"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg>{% trans "דיווח על בעיה לצוות הפיילוט" %}</a>
+{% endif %}{% endif %}
+<details class="fold card flat"><summary>{% trans "ציר זמן" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="timeline">
+{% for h in history %}<li><span class="ltr">{{ h.created_at|date:"j/n H:i" }}</span><span>{{ h.get_to_status_display }}{% if not h.actor %} · {% trans "מערכת" %}{% endif %}</span></li>{% endfor %}</ul></details>
+
+{# ---------- actions ---------- #}
+{% if is_assigned_caregiver and req.status == 'sent' %}
+<form method="post" action="{% url 'care:request_action' req.pk %}" class="actionbar">{% csrf_token %}
+  <button class="btn secondary lg narrow" name="action" value="decline" type="submit">{% trans "לא אוכל" %}</button>
+  <button class="btn lg" name="action" value="accept" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>{% trans "אני זמין/ה" %}</button></form>
+{% elif req.status == 'accepted' and is_parent %}
+<div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "ההחלטה שלך. בשלב הניסיון היא נרשמת והתהליך מסתיים כאן, ללא העברת ילד/ה בפועל." %}</span></div>
+<div class="actionbar">
+  <form method="post" action="{% url 'care:request_action' req.pk %}" data-confirm="{% trans 'לא להמשיך עם המסייע/ת? הבקשה תבוטל.' %}" style="display:flex">{% csrf_token %}
+    <button class="btn secondary lg narrow" name="action" value="cancel" type="submit">{% trans "לא להמשיך" %}</button></form>
+  <form method="post" action="{% url 'care:request_action' req.pk %}" style="display:flex;flex:1">{% csrf_token %}
+    <button class="btn lg" name="action" value="proceed" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>{% trans "מתאים לי – ממשיכים" %}</button></form>
+</div>
+{% elif req.is_open %}{% if is_parent or user.is_pilot_admin or req.status == 'accepted' %}
+<form method="post" action="{% url 'care:request_action' req.pk %}" data-confirm="{% trans 'לבטל את הבקשה?' %}">{% csrf_token %}
+  <button class="btn danger-ghost block" name="action" value="cancel" type="submit">{% if req.status == 'draft' %}{% trans "ביטול החיפוש" %}{% elif is_assigned_caregiver %}{% trans "בסוף לא אוכל – ביטול" %}{% else %}{% trans "ביטול הבקשה" %}{% endif %}</button></form>
+{% endif %}{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if is_parent and req.status == 'draft' and candidates and map_config.provider != 'none' %}
+{{ map_config|json_script:"map-config" }}{{ origin|json_script:"map-origin" }}{{ candidates_json|json_script:"candidates-data" }}
+<script src="{% static 'js/map.js' %}" defer></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% url 'care:request_detail' req.pk %}{% endblock %}
+{% block bar_title %}{% trans "פרופיל מסייע/ת" %}{% endblock %}
+{% block content %}
+<div class="row"><span class="avatar" style="width:60px;height:60px;font-size:1.4rem">{{ caregiver.first_name|slice:":1" }}</span>
+  <div class="grow"><h1 style="font-size:1.4rem">{{ caregiver.public_name }}</h1>
+    <p class="muted small">{{ profile.area.name }} ({% trans "אזור משוער" %}){% if distance_km is not None %} · {% if distance_km < 1 %}{% trans "פחות מ-1 ק״מ" %}{% else %}{% blocktrans with km=distance_km %}כ-{{ km }} ק״מ בקו אווירי{% endblocktrans %}{% endif %}{% endif %}</p></div></div>
+
+<div class="card">
+  <h2>{% trans "סטטוס בפיילוט" %}</h2>
+  <ol class="tracker" aria-label="{% trans 'שלבי הבדיקה' %}">
+    <li class="{% if review.submitted_at or review.is_approved %}done{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "הוגש" %}{% if review.submitted_at %}<span class="faint ltr">{{ review.submitted_at|date:"j/n/y" }}</span>{% endif %}</li>
+    <li class="{% if review.reviewed_at %}done{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "נבדק" %}{% if review.reviewed_at %}<span class="faint ltr">{{ review.reviewed_at|date:"j/n/y" }}</span>{% endif %}</li>
+    <li class="{% if review.is_approved %}done{% endif %}"><span class="node"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>{% trans "אושר/ה לאיתור" %}{% if review.approved_at %}<span class="faint ltr">{{ review.approved_at|date:"j/n/y" }}</span>{% endif %}</li>
+  </ol>
+  <p class="small muted">{% trans "האישור ניתן על ידי מנהל/ת הפיילוט ומאפשר הופעה באיתור בלבד. הוא אינו אישור משפטי ואינו היתר לטפל בילדים." %}</p>
+</div>
+
+<div class="card">
+  <h2>{% trans "מה נבדק בפועל" %}</h2>
+  {% if review.has_record %}
+  <ul class="reasons">
+    {% for step in review.steps %}
+      {% if step.done %}<li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span><span class="strong" style="color:var(--ink)">{{ step.label }}</span><br>{% trans "נרשם על ידי מנהל/ת הפיילוט" %} · <span class="ltr">{{ review.reviewed_at|date:"j/n/Y" }}</span></span></li>
+      {% else %}<li><svg class="ico sm" style="color:var(--ink-3)" aria-hidden="true"><use href="#i-x"/></svg><span>{{ step.label }} – <span class="strong">{% trans "לא בוצע" %}</span></span></li>{% endif %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "לא נרשם פירוט של שלבי בדיקה עבור מסייע/ת זה/זו." %}</span></div>
+  {% endif %}
+  <p class="small muted"><svg class="ico sm" aria-hidden="true" style="vertical-align:-4px"><use href="#i-doc"/></svg>
+    {% if review.documents_submitted %}{% blocktrans count n=review.documents_submitted %}מסמך אחד הוגש דרך המערכת.{% plural %}{{ n }} מסמכים הוגשו דרך המערכת.{% endblocktrans %} {% trans "הגשת מסמך אינה בדיקה שלו; רק מה שמסומן למעלה נבדק." %}
+    {% else %}{% trans "לא הוגשו מסמכים דרך המערכת." %}{% endif %}</p>
+</div>
+
+<div class="card flat">
+  <h2>{% trans "מה לא נבדק" %}</h2>
+  <ul class="reasons">{% for item in review.not_checked %}<li><svg class="ico sm" style="color:var(--danger)" aria-hidden="true"><use href="#i-x"/></svg><span>{{ item }}</span></li>{% endfor %}</ul>
+  <a class="small" href="{% url 'what_we_check' %}" style="display:inline-flex;align-items:center;min-height:44px">{% trans "עוד על תהליך הבדיקה בפיילוט" %}</a>
+</div>
+
+<div class="card">
+  <h2>{% trans "ניסיון" %} <span class="badge wait plain">{% trans "דיווח עצמי · לא אומת" %}</span></h2>
+  <p>{% blocktrans with y=profile.experience_years %}{{ y }} שנות ניסיון עם ילדים{% endblocktrans %}</p>
+  {% if profile.experience_summary %}<p class="muted small">{{ profile.experience_summary|linebreaksbr }}</p>{% endif %}
+</div>
+
+<div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-video"/></svg><span>{% trans "אחרי שהמסייע/ת יענה/תענה שהוא/היא זמין/ה, אפשר לבקש שיחת וידאו קצרה לפני שמחליטים." %}</span></div>
+{% if can_send %}
+<form method="post" action="{% url 'care:request_action' req.pk %}" class="actionbar">{% csrf_token %}
+  <input type="hidden" name="action" value="send"><input type="hidden" name="caregiver" value="{{ caregiver.pk }}">
+  <button class="btn lg" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>{% trans "שליחת בקשה" %}</button></form>
+{% endif %}
+{% endblock %}

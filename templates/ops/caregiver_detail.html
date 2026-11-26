@@ -1,0 +1,44 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block back_url %}{% url 'ops:caregivers' %}{% endblock %}
+{% block bar_title %}{{ profile.user.get_full_name }}{% endblock %}
+{% block content %}
+<div class="row"><span class="avatar" style="width:56px;height:56px;font-size:1.3rem">{{ profile.user.first_name|slice:":1" }}</span>
+  <div class="grow"><h1 style="font-size:1.3rem">{{ profile.user.get_full_name }}</h1>
+  <div class="row wrap" style="gap:6px;margin-block-start:4px"><span class="badge wrap {% if profile.is_approved %}ok{% elif profile.verification_status == 'rejected' or profile.verification_status == 'suspended' %}bad{% else %}wait{% endif %}">{{ profile.get_verification_status_display }}</span>
+  {% if profile.user.is_suspended %}<span class="badge bad">{% trans "חשבון מושעה" %}</span>{% endif %}{% if profile.user.is_demo %}<span class="badge demo plain">{% trans "דמו" %}</span>{% endif %}</div></div></div>
+<div class="grid2">
+<div class="card"><dl class="facts">
+  <dt>{% trans "דוא״ל" %}</dt><dd><span class="ltr">{{ profile.user.email }}</span> {% if profile.user.email_verified %}<span class="badge ok">{% trans "אומת" %}</span>{% else %}<span class="badge bad">{% trans "לא אומת" %}</span>{% endif %}</dd>
+  <dt>{% trans "טלפון" %}</dt><dd><span class="ltr">{{ profile.user.phone|default:"—" }}</span> <span class="small faint">({% trans "לא אומת" %})</span></dd>
+  <dt>{% trans "אזור" %}</dt><dd>{{ profile.area|default:"—" }} · {{ profile.service_radius_km }} {% trans "ק״מ" %}</dd>
+  <dt>{% trans "ניסיון" %}</dt><dd>{{ profile.experience_years }} {% trans "שנים" %} <span class="small faint">({% trans "דיווח עצמי" %})</span><br><span style="font-weight:400">{{ profile.experience_summary|linebreaksbr }}</span></dd>
+  <dt>{% trans "קבוצות" %}</dt><dd>{% for m in memberships %}{{ m.group.name }} ({{ m.get_status_display }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+</dl></div>
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="fingerprint" value="{{ fingerprint }}">
+  <h2>{% trans "שינוי סטטוס אימות" %}</h2>
+  <div class="note small"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "סמנו ״אושר/ה״ רק אם תהליך הבדיקה שהוגדר לפיילוט אכן בוצע. הסטטוס אינו אישור משפטי ואינו בדיקת רקע." %}</span></div>
+  {% if next_statuses %}
+  <div class="field"><label for="to_status">{% trans "סטטוס חדש" %}</label><select id="to_status" name="to_status" required>{% for value, label in next_statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+  <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="padding:0;font-weight:500;font-size:.95rem">{% trans "שלבי בדיקה שבוצעו בפועל (חובה לאישור; מוצג להורים)" %}</legend>
+    {% for step in review.steps %}<label class="check"><input type="checkbox" name="checks" value="{{ step.key }}" {% if step.done %}checked{% endif %}> <span>{{ step.label }}</span></label>{% endfor %}
+    <div class="help">{% trans "סמנו רק מה שבוצע. אין כאן בדיקת רקע, ואין לציין כזו בהערות." %}</div></fieldset>
+  <div class="field"><label for="note">{% trans "הערה פנימית (לא מוצגת להורים)" %}</label><textarea id="note" name="note" rows="2" maxlength="500"></textarea></div>
+  <button class="btn block" type="submit">{% trans "עדכון סטטוס" %}</button>
+  {% else %}<p class="muted small">{% trans "אין מעבר אפשרי: המסייע/ת טרם הגיש/ה את הפרופיל." %}</p>{% endif %}
+</form>
+</div>
+<div class="card"><h2>{% trans "מסמכים" %}</h2><p class="help">{% trans "אחסון פרטי. כל צפייה נרשמת ביומן." %}</p>
+{% for d in documents %}<div class="row spread wrap"><span><svg class="ico sm" aria-hidden="true"><use href="#i-doc"/></svg> {{ d.get_kind_display }} · {{ d.uploaded_at|date:"j/n/Y" }}</span>
+  <span class="row"><a class="btn secondary sm" href="{% url 'ops:document_download' d.pk %}">{% trans "הורדה" %}</a>
+  <form method="post" action="{% url 'ops:document_delete' d.pk %}" data-confirm="{% trans 'למחוק את המסמך?' %}">{% csrf_token %}<button class="btn danger-ghost sm" type="submit">{% trans "מחיקה" %}</button></form></span></div>
+{% empty %}<p class="muted small">{% trans "אין מסמכים." %}</p>{% endfor %}</div>
+<details class="fold card flat"><summary>{% trans "היסטוריית בדיקות" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary><ul class="timeline">
+{% for r in reviews %}<li><span class="ltr">{{ r.created_at|date:"j/n/Y H:i" }}</span><span>{{ r.get_to_status_display }} · {{ r.actor.get_full_name|default:"—" }}{% if r.note %}<br>{{ r.note }}{% endif %}</span></li>{% empty %}<li>—</li>{% endfor %}</ul></details>
+<form method="post" action="{% url 'ops:user_suspend' profile.user.pk %}" class="card flat" {% if not profile.user.is_suspended %}data-confirm="{% trans 'להשעות את החשבון? בקשות פתוחות יבוטלו.' %}"{% endif %}>{% csrf_token %}
+  <input type="hidden" name="next" value="{% url 'ops:caregiver_detail' profile.pk %}">
+  <input type="hidden" name="suspended" value="{% if profile.user.is_suspended %}0{% else %}1{% endif %}">
+  {% if not profile.user.is_suspended %}<div class="field"><label for="sreason">{% trans "סיבת השעיה" %}</label><input id="sreason" name="reason" maxlength="250"></div>{% endif %}
+  <button class="btn {% if profile.user.is_suspended %}secondary{% else %}danger{% endif %} block" type="submit">{% if profile.user.is_suspended %}{% trans "הסרת השעיית החשבון" %}{% else %}{% trans "השעיית החשבון" %}{% endif %}</button>
+</form>
+{% endblock %}

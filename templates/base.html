@@ -1,0 +1,66 @@
+{% load static i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}" class="{% block html_class %}{% endblock %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f2ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ product_name }}">
+<title>{% block title %}{{ product_name }}{% endblock %} · {% trans "פיילוט" %}</title>
+<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="icon" href="{% static 'icons/icon.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-180.png' %}">
+<link rel="preload" href="{% static 'fonts/rubik-hebrew.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+{% with vn=request.resolver_match.view_name %}
+<body class="{% block body_class %}{% if user.is_authenticated and not user.is_suspended and not user.is_coordinator %}has-tabbar{% endif %}{% endblock %}">
+{% include "_icons.html" %}
+<a class="skip" href="#main">{% trans "דילוג לתוכן" %}</a>
+<div class="navprogress" id="navprogress" aria-hidden="true"></div>
+<header class="appbar">
+  <div class="appbar-row">
+  {% block appbar %}
+    <a class="brand" href="{% url 'home' %}"><svg class="brand-mark" aria-hidden="true"><use href="#i-mark"/></svg>{{ product_name }}</a>
+    <span class="grow"></span>
+  {% endblock %}
+    {% if debug_mode %}<span class="chip-demo" title="{% trans 'סביבת פיתוח · נתוני דמו בדויים בלבד · לא נשלחות הודעות אמיתיות' %}">{% trans "דמו" %}</span>{% endif %}
+    {% if user.is_authenticated %}{% if user.is_pilot_admin or user.is_coordinator or user.is_suspended %}
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="iconbtn" type="submit" aria-label="{% trans 'יציאה' %}"><svg class="ico flip"><use href="#i-out"/></svg></button></form>
+    {% endif %}{% endif %}
+  </div>
+  {% if pilot_config.kill_switch_active %}<div class="strip-kill" role="alert">{% trans "הפעילות מושהית זמנית: אין חיפוש מסייעים ואין בקשות חדשות." %}</div>{% endif %}
+  <div class="mode-strip"><i class="dot" aria-hidden="true"></i><span>{% trans "פיילוט · שלב ניסיון · ללא העברת ילדים בפועל" %}</span></div>
+</header>
+<main id="main">
+  {% for message in messages %}<div class="flash {{ message.tags }}" role="status"><svg class="ico sm" aria-hidden="true"><use href="#{% if 'success' in message.tags %}i-check{% elif 'error' in message.tags %}i-alert{% else %}i-info{% endif %}"/></svg><span>{{ message }}</span></div>{% endfor %}
+  {% block content %}{% endblock %}
+  {% block footnote %}<p class="foot-note"><a href="{% url 'what_we_check' %}">{% trans "מה אנחנו בודקים – ומה לא" %}</a><br>{% trans "זו אינה מערכת חירום. במקרה חירום אמיתי פנו לשירותי החירום." %}{% if debug_mode %}<br>{% trans "סביבת פיתוח · נתוני דמו בדויים בלבד · לא נשלחות הודעות אמיתיות" %}{% endif %}</p>{% endblock %}
+</main>
+{% block tabbar %}{% if user.is_authenticated and not user.is_suspended and not user.is_coordinator %}
+<nav class="tabbar" aria-label="{% trans 'ניווט ראשי' %}">
+{% if user.is_pilot_admin %}
+  <a class="tab" href="{% url 'ops:dashboard' %}" {% if vn == 'ops:dashboard' or vn == 'ops:audit' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-gauge"/></svg></span>{% trans "בקרה" %}</a>
+  <a class="tab" href="{% url 'ops:caregivers' %}" {% if vn == 'ops:caregivers' or vn == 'ops:caregiver_detail' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-shield"/></svg></span>{% trans "מסייעים" %}{% if nav_badge %}<span class="count">{{ nav_badge }}</span>{% endif %}</a>
+  <a class="tab" href="{% url 'ops:requests' %}" {% if vn == 'ops:requests' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-list"/></svg></span>{% trans "בקשות" %}</a>
+  <a class="tab" href="{% url 'ops:groups' %}" {% if vn == 'ops:groups' or vn == 'ops:group_detail' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-users"/></svg></span>{% trans "קבוצות" %}</a>
+  <a class="tab" href="{% url 'ops:users' %}" {% if vn == 'ops:users' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-user"/></svg></span>{% trans "משתמשים" %}</a>
+{% else %}
+  <a class="tab" href="{% url 'home' %}" {% if vn == 'home' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-home"/></svg></span>{% trans "בית" %}</a>
+  <a class="tab" href="{% url 'care:request_list' %}" {% if vn == 'care:request_list' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-list"/></svg></span>{% trans "בקשות" %}{% if nav_badge %}<span class="count">{{ nav_badge }}</span>{% endif %}</a>
+  {% if user.is_parent %}
+  <a class="tab primary" href="{% url 'care:request_new' %}"><span class="pill"><svg class="ico"><use href="#i-plus"/></svg></span>{% trans "בקשה" %}</a>
+  {% else %}
+  <a class="tab" href="{% url 'care:availability' %}" {% if vn == 'care:availability' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-cal"/></svg></span>{% trans "זמינות" %}</a>
+  {% endif %}
+  <a class="tab" href="{% url 'accounts:account' %}" {% if vn == 'accounts:account' %}aria-current="page"{% endif %}><span class="pill"><svg class="ico"><use href="#i-user"/></svg></span>{% trans "חשבון" %}</a>
+{% endif %}
+</nav>
+{% endif %}{% endblock %}
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+{% endwith %}
+</html>

@@ -1,0 +1,3 @@
+{% if form.non_field_errors %}<div class="flash error" role="alert"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><div>{{ form.non_field_errors }}</div></div>{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}{% include "_field.html" %}{% endfor %}

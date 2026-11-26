@@ -1,0 +1,33 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "מה אנחנו בודקים – ומה לא" %}{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{% trans "מה כן קורה בפיילוט" %}</h2>
+  <ul class="reasons">
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "כל משתתף מאמת כתובת דוא״ל." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "הצטרפות לקבוצה רק בהזמנה או באישור צוות הפיילוט." %}</span></li>
+    <li><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "מסייע/ת מופיע/ה באיתור רק לאחר שמנהל/ת פיילוט סימן/ה ״אושר/ה להופעה באיתור בפיילוט״." %}</span></li>
+  </ul>
+</div>
+<div class="card">
+  <h2>{% trans "שלושה מצבים שונים" %}</h2>
+  <ul class="reasons">
+    <li><span class="badge plain">{% trans "הוגש" %}</span><span>{% trans "המסייע/ת מילא/ה פרופיל ושלח/ה לבדיקה. עדיין לא נבדק דבר." %}</span></li>
+    <li><span class="badge plain">{% trans "נבדק" %}</span><span>{% trans "מנהל/ת פיילוט ביצע/ה שלבי בדיקה ורשם/ה אילו מהם בוצעו בפועל." %}</span></li>
+    <li><span class="badge ok plain">{% trans "אושר/ה" %}</span><span>{% trans "מנהל/ת הפיילוט אישר/ה הופעה באיתור. בפרופיל של כל מסייע/ת רואים בדיוק אילו שלבים בוצעו." %}</span></li>
+  </ul>
+  <p class="small strong">{% trans "שלבי הבדיקה האפשריים בפיילוט" %}</p>
+  <ul class="reasons">{% for step in review_steps %}<li><svg class="ico sm" style="color:var(--ink-3)" aria-hidden="true"><use href="#i-doc"/></svg><span>{{ step }}</span></li>{% endfor %}</ul>
+  <p class="help">{% trans "לא כל שלב מבוצע לכל מסייע/ת. הנחת הפיילוט הזמנית: מנהל/ת פיילוט אחד/ת מאשר/ת קהילות ובודק/ת מסייעים." %}</p>
+</div>
+<div class="card">
+  <h2>{% trans "מה הסטטוס ״אושר/ה״ לא אומר" %}</h2>
+  <ul class="reasons">
+    <li><svg class="ico sm" style="color:var(--danger)" aria-hidden="true"><use href="#i-x"/></svg><span>{% trans "הוא אינו אישור משפטי, ואינו היתר לטפל בילדים." %}</span></li>
+    <li><svg class="ico sm" style="color:var(--danger)" aria-hidden="true"><use href="#i-x"/></svg><span>{% trans "הוא אינו בדיקת רקע פלילי. בגרסה זו לא מתבצעת בדיקת רקע כלשהי דרך המערכת." %}</span></li>
+    <li><svg class="ico sm" style="color:var(--danger)" aria-hidden="true"><use href="#i-x"/></svg><span>{% trans "הוא אינו ערובה לבטיחות, לאמינות או להתאמה." %}</span></li>
+    <li><svg class="ico sm" style="color:var(--danger)" aria-hidden="true"><use href="#i-x"/></svg><span>{% trans "אין ביטוח הניתן דרך המערכת." %}</span></li>
+  </ul>
+</div>
+<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "בשלב הניסיון אין לבצע העברת ילדים בפועל על סמך המערכת." %}</span></div>
+{% endblock %}

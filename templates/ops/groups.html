@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "קהילות" %}</h1></div>
+{% if groups %}<div class="list">
+{% for g in groups %}<a class="item" href="{% url 'ops:group_detail' g.pk %}"><span class="lead {% if g.pending_members %}warn{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>
+  <span class="body"><span class="t">{{ g.name }}</span><span class="d">{% blocktrans with a=g.active_members %}{{ a }} חברים פעילים{% endblocktrans %}{% if g.pending_members %} · {% blocktrans with n=g.pending_members %}{{ n }} ממתינים{% endblocktrans %}{% endif %}{% if not g.is_active %} · {% trans "מושבתת" %}{% endif %}</span></span>
+  <svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>{% endfor %}
+</div>{% else %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><h2>{% trans "אין קבוצות עדיין" %}</h2><p>{% trans "צרו קבוצה ראשונה לגן המשתתף בפיילוט." %}</p></div>{% endif %}
+<form method="post" class="card">{% csrf_token %}<h2>{% trans "קבוצה חדשה" %}</h2>
+  <div class="field"><label for="name">{% trans "שם" %}</label><input id="name" name="name" maxlength="120" required></div>
+  <div class="field"><label for="description">{% trans "תיאור (לא חובה)" %}</label><input id="description" name="description" maxlength="250"></div>
+  <button class="btn block" type="submit">{% trans "יצירה" %}</button></form>
+{% endblock %}

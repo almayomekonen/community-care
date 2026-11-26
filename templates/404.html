@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span><h1>{% trans "המסך לא נמצא" %}</h1><p>{% trans "ייתכן שהקישור שגוי או שאין לך גישה." %}</p><a class="btn" href="{% url 'home' %}">{% trans "חזרה למסך הבית" %}</a></div>{% endblock %}

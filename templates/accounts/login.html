@@ -1,0 +1,12 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "כניסה" %}{% endblock %}
+{% block content %}
+<div class="auth stack">
+  <div class="auth-head"><svg class="brand-mark" aria-hidden="true"><use href="#i-mark"/></svg><h1>{% trans "ברוכים השבים" %}</h1></div>
+  <form method="post" class="card" novalidate>{% csrf_token %}
+    {% include "_form.html" %}
+    <button class="btn lg block" type="submit">{% trans "כניסה" %}</button>
+  </form>
+  <a class="btn ghost block" href="{% url 'accounts:signup' %}">{% trans "אין לי חשבון – הרשמה" %}</a>
+</div>
+{% endblock %}

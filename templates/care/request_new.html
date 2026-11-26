@@ -1,0 +1,51 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "בקשת השגחה חדשה" %}{% endblock %}
+{% block content %}
+<form method="post" class="stack" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="flash error" role="alert"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><div>{{ form.non_field_errors }}</div></div>{% endif %}
+  {% if form.group.is_hidden %}{{ form.group }}{% endif %}
+
+  <div class="card">
+    <div class="row"><span class="item" style="padding:0;min-height:0;width:auto"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span></span><h2>{% trans "מתי צריך גיבוי?" %}</h2></div>
+    <div class="chips" aria-label="{% trans 'בחירה מהירה' %}">
+      <button type="button" class="chipbtn" data-preset="1|07:30|13:00">{% trans "מחר בבוקר" %}</button>
+      <button type="button" class="chipbtn" data-preset="1|07:30|16:30">{% trans "מחר, יום מלא" %}</button>
+      <button type="button" class="chipbtn" data-preset="2|07:30|13:00">{% trans "מחרתיים בבוקר" %}</button>
+    </div>
+    {% include "_field.html" with field=form.start %}
+    {% include "_field.html" with field=form.end %}
+    <p class="help">{% trans "לפי שעון ישראל. עד 12 שעות." %}</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="item" style="padding:0;min-height:0;width:auto"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></span></span><h2>{% trans "באיזה אזור?" %}</h2></div>
+    {% if not form.group.is_hidden %}{% include "_field.html" with field=form.group %}{% endif %}
+    {{ form.lat }}{{ form.lng }}
+    <button type="button" class="btn secondary block" id="use-location"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>{% trans "שימוש במיקום שלי (משוער)" %}</button>
+    <p class="help" id="location-help">{% trans "רשות. המיקום משמש רק כדי למצוא מסייעים קרובים לבקשה הזו. הוא מעוגל לכקילומטר לפני שהוא נשלח, והמיקום המדויק אינו נשמר ואינו מוצג לאיש." %}</p>
+    <p class="note info" id="location-status" role="status" hidden></p>
+    <span id="location-texts" hidden data-ok="{% trans 'המיקום המשוער נקלט. בחרנו את האזור הקרוב אליך.' %}" data-asking="{% trans 'מבקשים הרשאה למיקום…' %}"
+      data-denied="{% trans 'לא קיבלנו הרשאה למיקום. אפשר לבחור אזור מהרשימה.' %}" data-unavailable="{% trans 'לא הצלחנו לקבל מיקום כרגע. אפשר לבחור אזור מהרשימה.' %}"
+      data-unsupported="{% trans 'שיתוף מיקום זמין רק בחיבור מאובטח (https). אפשר לבחור אזור מהרשימה.' %}" data-outside="{% trans 'נראה שהמיקום שלך מחוץ לאזורי הפיילוט. בחרו אזור מהרשימה.' %}"
+      data-cleared="{% trans 'בחרת אזור ידנית; המיקום מהמכשיר לא ישמש.' %}"></span>
+    {% include "_field.html" with field=form.area %}
+    {% if form.place %}{% include "_field.html" with field=form.place %}{% endif %}
+    {% include "_chips.html" with field=form.radius_km %}
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="item" style="padding:0;min-height:0;width:auto"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-kids"/></svg></span></span><h2>{% trans "לכמה ילדים?" %}</h2></div>
+    <div class="field{% if form.children_count.errors %} has-error{% endif %}">
+      <label for="{{ form.children_count.id_for_label }}">{{ form.children_count.label }}</label>
+      <div class="stepper"><button type="button" data-step="1" aria-label="{% trans 'הוספה' %}">+</button>{{ form.children_count }}<button type="button" data-step="-1" aria-label="{% trans 'הפחתה' %}">−</button></div>
+      {{ form.children_count.errors }}
+    </div>
+    {% include "_chips.html" with field=form.age_bands %}
+    {% include "_field.html" with field=form.requirements %}
+  </div>
+
+  <div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-shield"/></svg><span>{% trans "שלב ניסיון: אפשר לחפש, לפנות ולקיים שיחת היכרות. העברת ילד/ה בפועל עדיין לא מופעלת." %} {% trans "איננו שומרים שמות ילדים, כתובת או שם הגן." %}</span></div>
+  <div class="actionbar"><button class="btn lg" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>{% trans "הצגת מסייעים מתאימים" %}</button></div>
+</form>
+{% endblock %}
+{% block scripts %}{{ areas|json_script:"pilot-areas" }}{% endblock %}

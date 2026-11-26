@@ -1,0 +1,14 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "אימות דוא״ל" %}{% endblock %}
+{% block content %}
+<div class="auth stack">
+  <div class="auth-head"><span class="empty" style="padding:0"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span></span>
+    <h1>{% trans "שלחנו לך קוד" %}</h1><p class="muted">{% trans "הקלידו את 6 הספרות שנשלחו לכתובת שמסרת." %}</p></div>
+  {% if debug_mode %}<div class="note info"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "סביבת פיתוח: לא נשלח דוא״ל. הקוד מודפס ביומן השרת (בחלון הטרמינל)." %}</span></div>{% endif %}
+  <form method="post" class="card" novalidate>{% csrf_token %}
+    {% include "_form.html" %}
+    <button class="btn lg block" type="submit">{% trans "אימות" %}</button>
+  </form>
+  <form method="post" action="{% url 'accounts:resend_code' %}">{% csrf_token %}<button class="btn ghost block" type="submit">{% trans "שלחו לי קוד חדש" %}</button></form>
+</div>
+{% endblock %}

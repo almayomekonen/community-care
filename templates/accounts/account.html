@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="row"><span class="avatar" style="width:60px;height:60px;font-size:1.4rem">{{ user.first_name|slice:":1" }}</span>
+  <div class="grow"><h1 style="font-size:1.35rem">{{ user.get_full_name }}</h1><p class="muted small">{{ user.get_role_display }}{% for m in memberships %}{% if m.status == 'active' %} · {{ m.group.name }}{% endif %}{% endfor %}</p></div></div>
+<div class="list">
+  <a class="item" href="{% url 'accounts:profile' %}"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span class="body"><span class="t">{% trans "הפרופיל שלי" %}</span><span class="d">{% trans "שם, טלפון ואזור משוער" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  {% if user.is_caregiver %}<a class="item" href="{% url 'accounts:verification' %}"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="body"><span class="t">{% trans "בדיקת צוות הפיילוט" %}</span><span class="d">{{ user.caregiver_profile.get_verification_status_display }}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>{% endif %}
+  <a class="item" href="{% url 'pilot:join' %}"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><span class="body"><span class="t">{% trans "קהילות" %}</span><span class="d">{% trans "קוד הזמנה והקהילות שלי" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  <a class="item" href="{% url 'accounts:consent' %}"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="body"><span class="t">{% trans "ההסכמה שלי" %}</span><span class="d">{% trans "צפייה וביטול ההשתתפות" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  <a class="item" href="{% url 'pilot:report_concern' %}"><span class="lead bad"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span class="body"><span class="t">{% trans "דיווח על בעיה" %}</span><span class="d">{% trans "פנייה חסויה לצוות הפיילוט" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+  <a class="item" href="{% url 'what_we_check' %}"><span class="lead warn"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></span><span class="body"><span class="t">{% trans "מה אנחנו בודקים – ומה לא" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+</div>
+<div class="list">
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="item" type="submit"><span class="lead"><svg class="ico flip" aria-hidden="true"><use href="#i-out"/></svg></span><span class="body"><span class="t">{% trans "יציאה" %}</span></span></button></form>
+  <a class="item danger" href="{% url 'accounts:delete_account' %}"><span class="lead bad"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></span><span class="body"><span class="t">{% trans "מחיקת החשבון" %}</span></span><svg class="ico chev flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+</div>
+{% endblock %}

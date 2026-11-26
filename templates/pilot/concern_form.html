@@ -1,0 +1,15 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% if about_request %}{% url 'care:request_detail' about_request.pk %}{% else %}{% url 'accounts:account' %}{% endif %}{% endblock %}
+{% block bar_title %}{% trans "דיווח על בעיה" %}{% endblock %}
+{% block content %}
+<div class="note bad"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "סכנה מיידית? התקשרו עכשיו למשטרה 100 או למד״א 101. הדיווח כאן אינו נקרא בזמן אמת." %}</span></div>
+<form method="post" class="stack" novalidate>{% csrf_token %}
+  {% if about_request %}<input type="hidden" name="request" value="{{ about_request.pk }}">
+  <div class="note plain"><span>{% trans "הדיווח יקושר לבקשה" %} <span class="ltr">#{{ about_request.pk }}</span>. {% trans "הצד השני לא יקבל הודעה על הדיווח." %}</span></div>{% endif %}
+  {% if form.non_field_errors %}<div class="flash error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card">{% include "_chips.html" with field=form.category cls="stack-s" %}</div>
+  <div class="card">{% include "_field.html" with field=form.details %}</div>
+  <p class="help">{% trans "צוות הפיילוט יקרא את הדיווח, ואם הוא קשור לבקשה – רשאי לעיין בהודעות שלה. ייתכן שניצור איתך קשר בדוא״ל." %}</p>
+  <div class="actionbar"><button class="btn lg" type="submit">{% trans "שליחת הדיווח" %}</button></div>
+</form>
+{% endblock %}

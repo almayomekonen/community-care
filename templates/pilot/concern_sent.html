@@ -1,0 +1,9 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% url 'home' %}{% endblock %}
+{% block bar_title %}{% trans "הדיווח התקבל" %}{% endblock %}
+{% block content %}
+<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><h1>{% trans "תודה, הדיווח התקבל" %}</h1>
+  <p>{% trans "צוות הפיילוט יבדוק אותו בהקדם. הצד השני לא קיבל הודעה על הדיווח." %}</p>
+  <p class="small">{% trans "סכנה מיידית? משטרה 100 · מד״א 101." %}</p>
+  <a class="btn" href="{% url 'home' %}">{% trans "חזרה למסך הבית" %}</a></div>
+{% endblock %}

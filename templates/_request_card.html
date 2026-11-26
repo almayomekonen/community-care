@@ -1,0 +1,14 @@
+{% load i18n %}
+<a class="card" href="{% url 'care:request_detail' req.pk %}" style="text-decoration:none;color:inherit">
+  <div class="row spread"><span class="strong">{{ req.start|date:"l, j בF" }}</span>{% include "_status.html" %}</div>
+  <div class="summary-line">
+    <span><svg class="ico sm" aria-hidden="true"><use href="#i-clock"/></svg><span class="ltr">{{ req.start|date:"H:i" }}–{{ req.end|date:"H:i" }}</span></span>
+    <span><svg class="ico sm" aria-hidden="true"><use href="#i-pin"/></svg>{{ req.area.name }}</span>
+    {% if user.is_parent and req.caregiver %}<span><svg class="ico sm" aria-hidden="true"><use href="#i-user"/></svg>{{ req.caregiver.public_name }}</span>{% endif %}
+    {% if user.is_caregiver %}<span><svg class="ico sm" aria-hidden="true"><use href="#i-user"/></svg>{{ req.parent.public_name }}</span>{% endif %}
+  </div>
+  <div class="row spread small" style="color:var(--brand);font-weight:600">
+    <span>{% if req.status == 'draft' %}{% trans "בחירת מסייע/ת" %}{% elif req.status == 'sent' and user.is_caregiver %}{% trans "ממתינה לתשובתך" %}{% elif req.status == 'sent' %}{% trans "ממתינים לתשובת המסייע/ת" %}{% elif req.status == 'accepted' %}{% trans "שיחת היכרות והחלטה" %}{% else %}{% trans "פרטים" %}{% endif %}</span>
+    <svg class="ico sm flip" aria-hidden="true"><use href="#i-chev"/></svg>
+  </div>
+</a>

@@ -1,0 +1,35 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block back_url %}{% url 'ops:concerns' %}{% endblock %}
+{% block bar_title %}{% trans "דיווח" %} <span class="ltr">#{{ concern.pk }}</span>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="row spread wrap"><h2>{{ concern.get_category_display }}</h2><span class="badge {% if concern.status == 'closed' %}ok{% else %}wait{% endif %}">{{ concern.get_status_display }}</span></div>
+  <p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ concern.details }}</p>
+  <dl class="facts">
+    <dt>{% trans "התקבל" %}</dt><dd>{{ concern.created_at|date:"j/n/Y H:i" }}</dd>
+    <dt>{% trans "מדווח/ת" %}</dt><dd>{{ concern.reporter.get_full_name|default:"—" }} · {{ concern.reporter.get_role_display }} · <span class="ltr">{{ concern.reporter.email }}</span></dd>
+    {% if concern.about_user %}<dt>{% trans "לגבי" %}</dt><dd>{{ concern.about_user.get_full_name }} · {{ concern.about_user.get_role_display }}{% if concern.about_user.is_suspended %} · <span class="badge bad">{% trans "מושעה" %}</span>{% endif %}</dd>{% endif %}
+    {% if concern.request %}<dt>{% trans "בקשה" %}</dt><dd><a href="{% url 'care:request_detail' concern.request.pk %}"><span class="ltr">#{{ concern.request.pk }}</span></a> · {{ concern.request.get_status_display }}</dd>{% endif %}
+  </dl>
+</div>
+<div class="card">
+  <h2>{% trans "פעולות מיידיות" %}</h2>
+  {% if concern.about_user and not concern.about_user.is_suspended %}
+  <form method="post" action="{% url 'ops:user_suspend' concern.about_user.pk %}" data-confirm="{% trans 'להשעות את החשבון? בקשות פתוחות יבוטלו.' %}">{% csrf_token %}
+    <input type="hidden" name="suspended" value="1"><input type="hidden" name="reason" value="concern #{{ concern.pk }}"><input type="hidden" name="next" value="{% url 'ops:concern_detail' concern.pk %}">
+    <button class="btn danger block" type="submit">{% trans "השעיית החשבון שעליו דווח" %}</button></form>{% endif %}
+  {% if about_profile %}<a class="btn secondary block" href="{% url 'ops:caregiver_detail' about_profile.pk %}">{% trans "לפרופיל המסייע/ת ולסטטוס האישור" %}</a>{% endif %}
+  {% if concern.request %}{% if thread is None %}<a class="btn secondary block" href="?thread=1">{% trans "עיון בהודעות הבקשה (נרשם ביומן)" %}</a>{% endif %}{% endif %}
+  <a class="btn ghost block" href="{% url 'ops:dashboard' %}">{% trans "למתג החירום בלוח הבקרה" %}</a>
+</div>
+{% if thread is not None %}<div class="card"><h2>{% trans "הודעות הבקשה" %}</h2>
+  {% for m in thread %}<div class="bubble"><span class="meta">{{ m.sender.get_full_name|default:"—" }} · {{ m.created_at|date:"j/n H:i" }}</span>{{ m.body|default:"—"|linebreaksbr }}</div>{% empty %}<p class="muted small">{% trans "אין הודעות." %}</p>{% endfor %}</div>{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  <h2>{% trans "טיפול" %}</h2>
+  <div class="chips">{% for value, label in statuses %}<label class="chip"><input type="radio" name="status" value="{{ value }}" {% if concern.status == value %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+  <div class="field"><label for="note">{% trans "מה נעשה (הערה פנימית)" %}</label><textarea id="note" name="note" rows="3" maxlength="500">{{ concern.resolution_note }}</textarea></div>
+  <button class="btn block" type="submit">{% trans "שמירה" %}</button>
+  {% if concern.handled_by %}<p class="help">{% trans "עודכן לאחרונה על ידי" %} {{ concern.handled_by.get_full_name }} · {{ concern.updated_at|date:"j/n/Y H:i" }}</p>{% endif %}
+</form>
+{% endblock %}

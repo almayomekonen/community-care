@@ -1,0 +1,11 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block back_url %}{% url 'accounts:account' %}{% endblock %}
+{% block bar_title %}{% trans "הפרופיל שלי" %}{% endblock %}
+{% block content %}
+<form method="post" class="stack" novalidate>{% csrf_token %}
+  {% if review_fields %}<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "הפרופיל שלך אושר. שינוי של אחד מהפרטים האלה יסיר את האישור ויחזיר את הפרופיל לבדיקה, ועד לאישור מחדש לא תופיע/י באיתור:" %} {{ review_fields|join:", " }}.</span></div>{% endif %}
+  <div class="card">{% include "_form.html" %}</div>
+  <div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-shield"/></svg><span>{% trans "משתתפים אחרים רואים רק שם פרטי, אות ראשונה של שם המשפחה ואזור משוער. טלפון ודוא״ל אינם מוצגים להם." %}</span></div>
+  <div class="actionbar"><button class="btn lg" type="submit">{% trans "שמירה" %}</button></div>
+</form>
+{% endblock %}

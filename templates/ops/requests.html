@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}
+{% block html_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "בקשות השגחה" %}</h1></div>
+<nav class="filters" aria-label="{% trans 'סינון' %}"><a href="?" {% if not status %}aria-current="true"{% endif %}>{% trans "הכול" %}</a>
+{% for value, label, n in statuses %}<a href="?status={{ value }}" {% if status == value %}aria-current="true"{% endif %}>{{ label }} · {{ n }}</a>{% endfor %}</nav>
+{% if items %}
+<div class="card" style="padding:0"><table class="rtable"><thead><tr><th>#</th><th>{% trans "חלון" %}</th><th>{% trans "קבוצה" %}</th><th>{% trans "הורה" %}</th><th>{% trans "מסייע/ת" %}</th><th>{% trans "סטטוס" %}</th></tr></thead><tbody>
+{% for r in items %}<tr><td class="main"><a href="{% url 'care:request_detail' r.pk %}">{% trans "בקשה" %}&nbsp;<span class="ltr">#{{ r.pk }}</span></a>{% if r.is_demo %} <span class="badge demo plain">{% trans "דמו" %}</span>{% endif %}</td>
+<td data-l="{% trans 'חלון' %}">{{ r.start|date:"j/n" }} <span class="ltr">{{ r.start|date:"H:i" }}–{{ r.end|date:"H:i" }}</span></td><td data-l="{% trans 'קבוצה' %}">{{ r.group.name }}</td>
+<td data-l="{% trans 'הורה' %}">{{ r.parent.public_name }}</td><td data-l="{% trans 'מסייע/ת' %}">{{ r.caregiver.public_name|default:"—" }}</td><td data-l="{% trans 'סטטוס' %}">{% include "_status.html" with req=r %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span><h2>{% trans "אין בקשות" %}</h2><p>{% trans "בקשות השגחה של משתתפים יופיעו כאן." %}</p></div>{% endif %}
+{% endblock %}

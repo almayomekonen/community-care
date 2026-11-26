@@ -1,0 +1,1 @@
+<span class="badge {% if req.status == 'accepted' or req.status == 'dry_run_completed' %}ok{% elif req.status == 'sent' %}wait{% elif req.status == 'draft' %}info{% elif req.status == 'declined' %}bad{% endif %}">{{ req.get_status_display }}</span>

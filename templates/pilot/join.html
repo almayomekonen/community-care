@@ -1,0 +1,24 @@
+{% extends "sub.html" %}{% load i18n %}
+{% block bar_title %}{% trans "קהילות" %}{% endblock %}
+{% block content %}
+{% if memberships %}
+<div class="section-title"><h2>{% trans "הקהילות שלי" %}</h2></div>
+<div class="list">{% for m in memberships %}<div class="item" style="cursor:default"><span class="lead"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><span class="body"><span class="t">{{ m.group.name }}</span></span>
+  <span class="badge {% if m.status == 'active' %}ok{% elif m.status == 'pending' %}wait{% else %}bad{% endif %}">{{ m.get_status_display }}</span></div>{% endfor %}</div>
+{% endif %}
+<form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="code">
+  <h2>{% trans "יש לי קוד הזמנה" %}</h2>
+  {% include "_form.html" %}
+  <p class="help">{% trans "הקוד רגיש לאותיות גדולות וקטנות. מומלץ להעתיק ולהדביק." %}</p>
+  <button class="btn lg block" type="submit">{% trans "הצטרפות" %}</button>
+</form>
+{% if groups %}
+<form method="post" class="card flat">{% csrf_token %}<input type="hidden" name="action" value="request">
+  <h2>{% trans "אין לי קוד" %}</h2>
+  <p class="small muted">{% trans "אפשר לבקש הצטרפות. צוות הפיילוט יאשר את הבקשה ידנית." %}</p>
+  <div class="field"><label for="group">{% trans "קבוצה" %}</label>
+    <select id="group" name="group" required>{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select></div>
+  <button class="btn secondary block" type="submit">{% trans "בקשת הצטרפות" %}</button>
+</form>
+{% endif %}
+{% endblock %}

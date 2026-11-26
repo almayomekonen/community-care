@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h1>{% if user.is_parent %}{% trans "הבקשות שלי" %}{% else %}{% trans "בקשות שהתקבלו" %}{% endif %}</h1></div>
+{% if requests %}
+  {% regroup requests by is_open as groups %}
+  {% for g in groups %}
+    <div class="section-title"><h2>{% if g.grouper %}{% trans "פעילות" %}{% else %}{% trans "היסטוריה" %}{% endif %}</h2></div>
+    {% for req in g.list %}{% include "_request_card.html" %}{% endfor %}
+  {% endfor %}
+{% else %}
+  <div class="empty"><span class="art"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span>
+    {% if user.is_parent %}<h2>{% trans "עדיין אין בקשות" %}</h2><p>{% trans "כשתצטרכו השגחה, צרו בקשה ותראו מי מהמסייעים שאושרו בקהילה שלכם פנוי." %}</p>
+      <a class="btn" href="{% url 'care:request_new' %}">{% trans "בקשת השגחה חדשה" %}</a>
+    {% else %}<h2>{% trans "עדיין לא התקבלו בקשות" %}</h2><p>{% trans "בקשות מהורים בקבוצה שלך יופיעו כאן. כדאי לוודא שהגדרת חלונות זמינות." %}</p>
+      <a class="btn secondary" href="{% url 'care:availability' %}">{% trans "עדכון זמינות" %}</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}
