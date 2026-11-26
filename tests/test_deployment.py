@@ -35,7 +35,8 @@ class DeploymentTests(PilotTestCase):
             call_command("pilot_preflight", stdout=out)
         report = out.getvalue()
         expected = ("[FAIL] Shared (database) cache is configured", "[FAIL] Real e-mail (SMTP) is configured",
-                    "[FAIL] No demo accounts or demo data (1 demo records found)", "[OK  ] Real child handover is disabled in code", "NOT READY")
+                    "[FAIL] No demo accounts or demo data (1 demo records found)", "[OK  ] Real child handover is disabled in code",
+                    "[OK  ] Live location sharing is off (default)", "NOT READY")
         for line in expected:
             self.assertIn(line, report)
 

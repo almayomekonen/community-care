@@ -108,14 +108,16 @@ class FeatureFlag(models.Model):
         MAP = "map", _("תצוגת מפה")
         VIDEO = "video", _("שיחות היכרות בווידאו")
         DOCUMENT_UPLOAD = "document_upload", _("העלאת מסמכי אימות")
+        LOCATION_SHARING = "location_sharing", _("שיתוף מיקום זמני בין משתתפי בקשה")
 
     key = models.CharField(max_length=30, choices=Key.choices, unique=True)
     enabled = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     #: Defaults used until an administrator changes a flag. Document upload stays off
-    #: until storing identity documents has had a privacy/legal review.
-    DEFAULTS = {"discovery": True, "dry_run": True, "map": True, "video": True, "document_upload": False}
+    #: until storing identity documents has had a privacy/legal review. Live location sharing
+    #: likewise stays off until the pilot's privacy review approves it.
+    DEFAULTS = {"discovery": True, "dry_run": True, "map": True, "video": True, "document_upload": False, "location_sharing": False}
 
 
 class PilotConfiguration(models.Model):

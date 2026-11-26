@@ -135,11 +135,12 @@
     {% else %}<p class="small muted">{% trans "הוגדר קישור לשיחה." %}</p>{% endif %}
   {% elif user.is_pilot_admin %}
     {% if req.intro_requested_at %}<div class="note"><span>{% trans "ההורה ביקש/ה שיחת היכרות וממתין/ה לקישור." %}</span></div>{% endif %}
+    {% if req.zoom_attempt_state == 'uncertain' %}<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "Zoom לא אישר אם נוצרה שיחה. לפני הוספת קישור, חפשו ב-Zoom פגישה שהנושא שלה כולל:" %} <span class="ltr">ref {{ req.zoom_attempt_ref }}</span> {% trans "והשתמשו בקישור שלה, כדי לא ליצור שיחה כפולה." %}</span></div>{% endif %}
     <form method="post" action="{% url 'ops:request_manual_link' req.pk %}" class="stack">{% csrf_token %}
       <div class="field"><label for="url">{% trans "קישור לשיחה שיצרתם (https, zoom.us)" %}</label><input id="url" name="url" type="url" dir="ltr" inputmode="url" required></div>
       <button class="btn secondary block" type="submit">{% trans "שמירת קישור" %}</button></form>
   {% elif req.intro_requested_at and video_provider.can_create_automatically and is_parent %}
-    <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "לא הצלחנו ליצור את השיחה ב-Zoom כרגע. אפשר לנסות שוב, וצוות הפיילוט יכול גם להוסיף קישור ידנית." %}</span></div>
+    <div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% if req.zoom_attempt_state == 'uncertain' %}{% trans "לא קיבלנו מ-Zoom אישור אם השיחה נוצרה. בניסיון הבא נבדוק קודם ב-Zoom, כדי לא ליצור שיחה כפולה. אפשר לנסות שוב בעוד חצי דקה, וצוות הפיילוט יכול גם להוסיף קישור ידנית." %}{% else %}{% trans "לא הצלחנו ליצור את השיחה ב-Zoom כרגע. אפשר לנסות שוב, וצוות הפיילוט יכול גם להוסיף קישור ידנית." %}{% endif %}</span></div>
     <form method="post" action="{% url 'care:request_action' req.pk %}">{% csrf_token %}
       <button class="btn secondary block" name="action" value="video_create" type="submit">{% trans "ניסיון נוסף ליצור שיחה" %}</button></form>
   {% elif req.intro_requested_at %}
@@ -151,6 +152,41 @@
     <p class="help">{% if video_provider.can_create_automatically %}{% trans "השיחה תיווצר ב-Zoom מיד עם הבקשה." %}{% else %}{% trans "צוות הפיילוט יוסיף קישור Zoom לשיחה." %}{% endif %} {% trans "אפשר גם להחליט בלי שיחה." %}</p>
   {% else %}
     <p class="small muted">{% trans "ההורה יכול/ה לבקש שיחת היכרות קצרה. אם יבקש/תבקש, הקישור יופיע כאן." %}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ---------- temporary location sharing (participants only; rules in care/location.py) ---------- #}
+{% if location_available or share_asked or share_asking_me %}
+<div class="card" id="location">
+  <div class="row"><span class="avatar"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></span><div class="grow"><h2>{% trans "שיתוף מיקום זמני" %}</h2>
+    <p class="small muted">{% trans "רק בהסכמה, רק בלחיצה, מעוגל לכ-100 מטר, ונמחק כשהשיתוף מסתיים." %}</p></div></div>
+  {% if share_asking_me %}
+    <div class="note info"><svg class="ico sm" aria-hidden="true"><use href="#i-clock"/></svg><span>{% blocktrans with name=share_asking_me.requested_by.public_name %}{{ name }} ביקש/ה שתשתפו מיקום משוער. זה יקרה רק אם תאשרו.{% endblocktrans %} {% trans "עד" %} <span class="ltr">{{ share_asking_me.expires_at|date:"H:i" }}</span></span></div>
+    <a class="btn block" href="{% url 'care:location_share' share_asking_me.public_id %}">{% if share_asking_me.status == 'active' %}{% trans "עדכון או הפסקה של השיתוף" %}{% else %}{% trans "פתיחת דף השיתוף" %}{% endif %}</a>
+  {% endif %}
+  {% if share_asked %}
+    {% with v=share_asked_view %}
+    {% if v.has_point %}
+      <p>{% blocktrans with km=v.km_from_area area=req.area.name %}בערך {{ km }} ק״מ ממרכז {{ area }} (קו אווירי).{% endblocktrans %} {% trans "עודכן ב-" %}<span class="ltr">{{ v.position_at|date:"H:i" }}</span>{% if v.accuracy_m %} · {% trans "דיוק המכשיר:" %} <span class="ltr">±{{ v.accuracy_m }} m</span>{% endif %}</p>
+      <a class="btn secondary block" href="https://www.openstreetmap.org/?mlat={{ v.lat|stringformat:'s' }}&amp;mlon={{ v.lng|stringformat:'s' }}#map=16/{{ v.lat|stringformat:'s' }}/{{ v.lng|stringformat:'s' }}" target="_blank" rel="noopener noreferrer">{% trans "הצגה במפה (OpenStreetMap, אתר חיצוני)" %}</a>
+    {% elif v.manual_area %}
+      <p>{% trans "נמצא/ת בשכונה:" %} {{ v.manual_area.name }} ({% trans "נבחר ידנית" %}) · {% trans "עודכן ב-" %}<span class="ltr">{{ v.position_at|date:"H:i" }}</span></p>
+    {% elif share_asked.status == 'active' %}
+      <p class="small muted">{% trans "השיתוף אושר. עדיין לא נשלח מיקום." %}</p>
+    {% else %}
+      <p class="small muted">{% trans "ממתין לאישור הצד השני. המיקום ישותף רק אם יפתח/תפתח את הקישור, ייכנס/תיכנס לחשבון ויאשר/תאשר." %}</p>
+    {% endif %}
+    {% if v.stale %}<div class="note"><svg class="ico sm" aria-hidden="true"><use href="#i-alert"/></svg><span>{% trans "המיקום לא עודכן ביותר מרבע שעה." %}</span></div>{% endif %}
+    {% endwith %}
+    <div class="field"><label for="share-link">{% trans "הקישור לשיתוף (אפשר לשלוח בכל דרך)" %}</label><input id="share-link" class="input" type="url" dir="ltr" readonly value="{{ share_link }}"></div>
+    <p class="help">{% trans "רק הצד השני בבקשה יכול להשתמש בקישור, אחרי כניסה לחשבון שלו. הקישור פג ב-" %}<span class="ltr">{{ share_asked.expires_at|date:"H:i" }}</span>.</p>
+    <form method="post" action="{% url 'care:location_stop' share_asked.public_id %}">{% csrf_token %}
+      <button class="btn danger-ghost block" type="submit">{% trans "הפסקת השיתוף ומחיקת המיקום" %}</button></form>
+  {% elif location_available %}
+    <form method="post" action="{% url 'care:location_invite' req.pk %}" class="stack">{% csrf_token %}
+      <button class="btn secondary block" type="submit">{% if is_parent %}{% blocktrans with name=req.caregiver.public_name %}בקשה מ-{{ name }} לשתף מיקום זמני{% endblocktrans %}{% else %}{% blocktrans with name=req.parent.public_name %}בקשה מ-{{ name }} לשתף מיקום זמני{% endblocktrans %}{% endif %}</button></form>
+    <p class="help">{% trans "ייווצר קישור זמני שנפתח בדפדפן בטלפון, בלי התקנת אפליקציה. אי אפשר לאתר אדם לפי מספר טלפון." %}</p>
   {% endif %}
 </div>
 {% endif %}

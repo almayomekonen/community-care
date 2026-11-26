@@ -1,0 +1,45 @@
+{% extends "sub.html" %}{% load i18n static %}
+{% block back_url %}{% url 'care:request_detail' req.pk %}{% endblock %}
+{% block bar_title %}{% trans "שיתוף מיקום זמני" %}{% endblock %}
+{% block content %}
+<div class="card">
+  <p>{% blocktrans with name=asker.public_name %}{{ name }} ביקש/ה לראות היכן את/ה בערך, לזמן קצר, במסגרת בקשת ההשגחה שלכם.{% endblocktrans %}</p>
+  <ul class="reasons">
+    <li><svg class="ico sm" style="color:var(--warn, var(--info))" aria-hidden="true"><use href="#i-alert"/></svg><span><strong>{% trans "שימו לב: אם תשתפו כשאתם בבית או לידו, המיקום עלול לחשוף את הבית שלכם או כתובת קרובה." %}</strong> {% trans "אם זה לא מתאים, בחרו שכונה מהרשימה במקום." %}</span></li>
+    <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "כל לחיצה שולחת מיקום אחד, פעם אחת, ורק אחרי שהדפדפן ישאל אתכם ותאשרו. זה לא מעקב: שום דבר לא נשלח ברקע או כשהדף סגור." %}</span></li>
+    <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-info"/></svg><span>{% blocktrans with m=precision_m %}נשמר רק המיקום האחרון, מעוגל לכ-{{ m }} מטר. רק מי שביקש/ה רואה אותו – לא משתתפים אחרים ולא צוות הפיילוט.{% endblocktrans %}</span></li>
+    <li><svg class="ico sm" style="color:var(--info)" aria-hidden="true"><use href="#i-clock"/></svg><span>{% trans "השיתוף מסתיים לכל המאוחר ב-" %}<span class="ltr">{{ share.expires_at|date:"H:i" }}</span>{% trans ", או כשאחד/ת מכם מפסיק/ה, או כשהבקשה נסגרת. אז המיקום נמחק." %}</span></li>
+  </ul>
+</div>
+
+{% if not can_share %}
+  <div class="note plain"><svg class="ico sm" aria-hidden="true"><use href="#i-info"/></svg><span>{% trans "שיתוף המיקום הזה הסתיים, והמיקום נמחק." %}</span></div>
+  <a class="btn secondary block" href="{% url 'care:request_detail' req.pk %}">{% trans "חזרה לבקשה" %}</a>
+{% else %}
+  {% if share.position_at %}<div class="note info"><svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg><span>{% trans "שיתפת מיקום לאחרונה ב-" %}<span class="ltr">{{ share.position_at|date:"H:i" }}</span>{% if share.manual_area %} ({% trans "שכונה:" %} {{ share.manual_area.name }}){% endif %}.</span></div>{% endif %}
+  <form method="post" class="stack" id="share-form">{% csrf_token %}
+    <input type="hidden" name="action" value="position"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="accuracy">
+    {% if share.status == 'pending' %}
+    <label class="check card flat" style="flex-direction:row"><input type="checkbox" name="agree"> <span>{% blocktrans with name=asker.public_name %}אני מסכים/ה לשתף עם {{ name }} את המיקום המשוער שלי בכל פעם שאלחץ על הכפתור, עד שהשיתוף יסתיים. הבנתי שהמיקום עלול לחשוף את הבית שלי או כתובת קרובה.{% endblocktrans %}</span></label>
+    {% endif %}
+    <button class="btn lg block" type="button" id="share-now" hidden><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>{% if share.position_at %}{% trans "עדכון המיקום שלי עכשיו" %}{% else %}{% trans "שיתוף המיקום שלי עכשיו" %}{% endif %}</button>
+    <p class="note" id="share-status" role="status" hidden></p>
+    <noscript><p class="note plain">{% trans "שיתוף מיקום מהמכשיר דורש JavaScript. אפשר לבחור שכונה מהרשימה." %}</p></noscript>
+    <details class="fold card flat" id="manual-area"{% if share.manual_area %} open{% endif %}><summary>{% trans "לא רוצים או לא מצליחים לשתף מיקום? בחירת שכונה" %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
+      <div class="field"><label for="area">{% trans "השכונה שבה את/ה נמצא/ת עכשיו" %}</label>
+        <select id="area" name="area"><option value="">—</option>{% for a in areas %}<option value="{{ a.pk }}"{% if share.manual_area_id == a.pk %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+      <button class="btn secondary block" name="action" value="area" type="submit">{% trans "שליחת השכונה" %}</button>
+    </details>
+  </form>
+  <form method="post"{% if share.status == 'active' %} data-confirm="{% trans 'להפסיק את שיתוף המיקום? המיקום יימחק.' %}"{% endif %}>{% csrf_token %}
+    <button class="btn danger-ghost block" name="action" value="stop" type="submit">{% if share.status == 'active' %}{% trans "הפסקת השיתוף ומחיקת המיקום" %}{% else %}{% trans "לא לשתף" %}{% endif %}</button></form>
+{% endif %}
+<p class="help">{% trans "אי אפשר לאתר אדם לפי מספר טלפון או כל פרט אחר: המיקום מגיע רק ממי שבחר/ה לשתף בדף הזה." %}</p>
+<div id="share-texts" hidden data-decimals="{{ decimals }}"
+  data-agree="{% trans 'יש לסמן את תיבת ההסכמה לפני השיתוף.' %}"
+  data-asking="{% trans 'הדפדפן ישאל אם לאשר גישה למיקום…' %}"
+  data-denied="{% trans 'לא ניתנה הרשאה למיקום. אפשר לבחור שכונה מהרשימה במקום.' %}"
+  data-unavailable="{% trans 'לא הצלחנו לקבל מיקום מהמכשיר. אפשר לבחור שכונה מהרשימה במקום.' %}"
+  data-unsupported="{% trans 'הדפדפן הזה אינו מאפשר שיתוף מיקום. אפשר לבחור שכונה מהרשימה במקום.' %}"></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/share.js' %}" defer></script>{% endblock %}

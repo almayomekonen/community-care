@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from accounts.models import User, VerificationStatus
 from integrations.maps import GeoPoint, haversine_km, snap_to_grid
@@ -150,6 +151,14 @@ def _transition(req: CareRequest, to_status: str, actor: User | None, note: str 
     req.save()
     RequestStatusHistory.objects.create(request=req, from_status=previous, to_status=to_status, actor=actor, note=note[:200])
     audit(actor, "request.status_changed", req, previous=previous, new=to_status)
+    if to_status in CLOSED:
+        from .location import close_for_request
+
+        close_for_request(req, "request_" + to_status)  # a closed request never keeps a shared position
+        meeting = VideoMeeting.objects.filter(request=req, source=VideoMeeting.Source.ZOOM).exclude(external_id="").first()
+        if meeting is not None:
+            # After the database change is committed, so a Zoom outage can never block closing a request.
+            transaction.on_commit(lambda pk=meeting.pk: delete_zoom_meeting(pk))
 
 
 def _locked(req: CareRequest) -> CareRequest:
@@ -273,6 +282,9 @@ def expire_due(now: datetime | None = None) -> int:
             if req.status == Status.SENT:
                 _transition(req, Status.EXPIRED, None, "no response in time")
                 count += 1
+    from .location import expire_due_shares
+
+    expire_due_shares()
     return count
 
 
@@ -384,23 +396,124 @@ def request_intro(req: CareRequest, parent: User, when: datetime | None = None) 
     return req
 
 
+#: An attempt still marked "in progress" after this long is treated as unconfirmed (its process may have died).
+ZOOM_ATTEMPT_STALE = timedelta(minutes=2)
+#: After an unconfirmed attempt, wait this long before checking Zoom's meeting list (it may lag a moment).
+ZOOM_RECHECK_AFTER = timedelta(seconds=30)
+ZOOM_FAILED_MSG = gettext_lazy("לא הצלחנו ליצור שיחת וידאו כרגע. נסו שוב או פנו לצוות הפיילוט.")
+ZOOM_UNCONFIRMED_MSG = gettext_lazy(
+    "לא קיבלנו מ-Zoom אישור אם השיחה נוצרה. כדי לא ליצור שיחה כפולה נבדוק זאת לפני ניסיון נוסף: "
+    "נסו שוב בעוד חצי דקה, או שצוות הפיילוט יוסיף קישור ידנית."
+)
+
+
+def zoom_topic(req: CareRequest) -> str:
+    """No names. The reference lets a meeting whose creation was not confirmed be found at Zoom."""
+    return f"Pilot introduction #{req.pk} ref {req.zoom_attempt_ref}"
+
+
 def create_video_meeting(req: CareRequest, actor: User) -> VideoMeeting:
-    """Created only by an explicit click of a participant, never automatically."""
+    """Created only by an explicit click of a participant, never automatically.
+
+    Zoom offers no idempotency key for creating meetings, so a timeout can leave a meeting at Zoom
+    that we never heard about. To never knowingly create a duplicate:
+    1. Claim the attempt in the database first (one at a time per request) and keep a reference that
+       goes into the meeting topic.
+    2. If an earlier attempt's outcome is unknown, look the reference up in Zoom's meeting list and
+       adopt what is found. Only when Zoom's list says it does not exist is a new meeting created.
+    3. If the list cannot be read (missing scope, outage), stop and say so; the pilot team can still
+       add a link by hand.
+    The network calls happen outside any database transaction.
+    """
+    import secrets
+
     if actor.pk not in (req.parent_id, req.caregiver_id):
         raise PilotError(_("אין הרשאה."))
     _video_allowed(req)
     provider = get_video_provider()
     if not provider.can_create_automatically:
         raise PilotError(_("יצירת שיחה אוטומטית אינה מוגדרת. צוות הפיילוט יכול להוסיף קישור ידנית."))
+    now = timezone.now()
+    with transaction.atomic():
+        locked = _locked(req)
+        _video_allowed(locked)
+        state, since = locked.zoom_attempt_state, now - (locked.zoom_attempt_at or now - ZOOM_ATTEMPT_STALE)
+        if state == "in_progress" and since < ZOOM_ATTEMPT_STALE:
+            raise PilotError(_("יצירת השיחה כבר מתבצעת. רעננו את העמוד בעוד רגע."))
+        if state in ("in_progress", "uncertain") and since < ZOOM_RECHECK_AFTER:
+            raise PilotError(ZOOM_UNCONFIRMED_MSG)
+        must_check = state in ("in_progress", "uncertain")
+        locked.zoom_attempt_ref = locked.zoom_attempt_ref or secrets.token_hex(6)
+        locked.zoom_attempt_state, locked.zoom_attempt_at = "in_progress", now
+        locked.save(update_fields=["zoom_attempt_ref", "zoom_attempt_state", "zoom_attempt_at", "updated_at"])
+    req.zoom_attempt_ref = locked.zoom_attempt_ref
+    marker = f"ref {locked.zoom_attempt_ref}"
+
+    info, extras, step = None, [], "check"
     try:
-        info = provider.create_meeting(topic=f"Pilot introduction #{req.pk}", duration_minutes=settings.INTRO_CALL_MINUTES, start_time=req.intro_time)  # no names
-    except ProviderError:
-        raise PilotError(_("לא הצלחנו ליצור שיחת וידאו כרגע. נסו שוב או פנו לצוות הפיילוט.")) from None
-    meeting = VideoMeeting.objects.create(
-        request=req, source=VideoMeeting.Source.ZOOM, join_url=info.join_url, external_id=info.external_id, created_by=actor, scheduled_for=req.intro_time
-    )
-    audit(actor, "video.created", req, source="zoom")
+        if must_check:
+            found = provider.find_meetings(marker)
+            if found:
+                info, extras = found[0], found[1:]
+                audit(actor, "video.zoom_reconciled", req, found=len(found))
+        if info is None:
+            step = "create"
+            info = provider.create_meeting(topic=zoom_topic(req), duration_minutes=settings.INTRO_CALL_MINUTES, start_time=req.intro_time)
+    except ProviderError as exc:
+        # Unknown outcome: the create may have happened, or we could not check. Never retry blindly.
+        unconfirmed = (step == "check") or exc.uncertain
+        CareRequest.objects.filter(pk=req.pk).update(zoom_attempt_state="uncertain" if unconfirmed else "", zoom_attempt_at=now)
+        audit(actor, "video.zoom_unconfirmed" if unconfirmed else "video.zoom_failed", req, step=step, http_status=exc.status)
+        raise PilotError(ZOOM_UNCONFIRMED_MSG if unconfirmed else ZOOM_FAILED_MSG) from None
+
+    meeting, refusal = None, None
+    with transaction.atomic():
+        locked = _locked(req)
+        CareRequest.objects.filter(pk=req.pk).update(zoom_attempt_state="", zoom_attempt_at=None)
+        try:
+            _video_allowed(locked)  # the request may have closed, or a link been added by hand, meanwhile
+        except PilotError as exc:
+            refusal = exc
+        else:
+            meeting = VideoMeeting.objects.create(
+                request=locked, source=VideoMeeting.Source.ZOOM, join_url=info.join_url, external_id=info.external_id, created_by=actor, scheduled_for=req.intro_time
+            )
+            audit(actor, "video.created", req, source="zoom", reconciled=must_check)
+    # Meetings at Zoom that will not be used: duplicates found by the check, or all of them if the request
+    # can no longer have one. Removed after the commit, best effort.
+    for unused in ([info, *extras] if refusal else extras):
+        delete_zoom_meeting_at_zoom(req, unused.external_id)
+    if refusal:
+        raise refusal
     return meeting
+
+
+def delete_zoom_meeting_at_zoom(req: CareRequest, external_id: str) -> bool:
+    """Best effort removal of one meeting at Zoom; the outcome goes to the audit log, never raised."""
+    provider = get_video_provider()
+    if not external_id or not hasattr(provider, "delete_meeting"):
+        audit(None, "video.zoom_delete_skipped", req, reason="zoom_not_configured")
+        return False
+    try:
+        provider.delete_meeting(external_id)
+    except ProviderError as exc:
+        if exc.status != 404:  # 404: already gone at Zoom, which is the goal
+            audit(None, "video.zoom_delete_failed", req, http_status=exc.status)
+            return False
+    audit(None, "video.zoom_deleted", req)
+    return True
+
+
+def delete_zoom_meeting(meeting_pk: int) -> bool:
+    """When a request closes, remove its Zoom meeting so the join link stops working at Zoom too.
+
+    Best effort: needs the optional meeting-delete scope. A failure is recorded in the audit log and
+    never raised (the app itself already stops showing the link once the request is closed).
+    """
+    meeting = VideoMeeting.objects.select_related("request").filter(pk=meeting_pk, source=VideoMeeting.Source.ZOOM).first()
+    if meeting is None:
+        return False
+    return delete_zoom_meeting_at_zoom(meeting.request, meeting.external_id)
 
 
 def set_manual_meeting_link(req: CareRequest, actor: User, url: str) -> VideoMeeting:

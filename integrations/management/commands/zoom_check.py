@@ -54,6 +54,13 @@ class Command(BaseCommand):
         except ProviderError as exc:
             return self.fail("creating a meeting", exc)
         self.stdout.write(self.style.SUCCESS(f"2. Meeting created (id {info.external_id}). Join link: {info.join_url}"))
+        try:
+            seen = any(m.external_id == info.external_id for m in provider.find_meetings("Pilot connection test"))
+            self.stdout.write(self.style.SUCCESS("2b. Meeting list readable: unconfirmed creations can be checked before a retry.") if seen
+                              else "2b. Meeting list readable, but the new meeting is not listed yet (Zoom may take a moment).")
+        except ProviderError as exc:
+            self.stdout.write(f"2b. Cannot read the meeting list ({exc}). Add the scope meeting:read:list_meetings:admin (classic: meeting:read:admin); "
+                              "without it, a Zoom timeout cannot be checked and the app asks the pilot team to add the link by hand.")
         if options["keep"]:
             self.stdout.write("Kept. Open the link on two devices to try the call, then delete the meeting in Zoom.")
             return

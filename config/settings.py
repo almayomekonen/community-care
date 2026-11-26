@@ -180,6 +180,12 @@ PILOT_NOT_CHECKED = [
     "ביטוח",
 ]
 INTRO_CALL_MINUTES = 15
+# Temporary location sharing between the two participants of an accepted request (off by default,
+# feature flag "location_sharing"). A share ends after this many minutes, or when the request's
+# time window ends, whichever is first. Shared positions are rounded to LOCATION_SHARE_DECIMALS
+# decimal places (3 = about 100 m) before storage; search/matching keeps its separate ~1 km grid.
+LOCATION_SHARE_MINUTES = 60
+LOCATION_SHARE_DECIMALS = 3
 
 # --- Pilot safety gate -------------------------------------------------------
 # Real childcare handovers are NOT part of this build. This constant is deliberately

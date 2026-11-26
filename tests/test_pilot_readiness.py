@@ -207,14 +207,16 @@ class ZoomIntroductionTests(PilotTestCase):
             self.assertIn("ZOOM_CLIENT_SECRET", out.getvalue())
             self.assertNotIn("sec-PLACEHOLDER", out.getvalue())
             out = io.StringIO()
-            answers = [{"access_token": "t2", "expires_in": 3599}, {"id": 55, "join_url": "https://zoom.us/j/55"}, {}]
+            listed = {"meetings": [{"id": 55, "topic": "Pilot connection test", "join_url": "https://zoom.us/j/55"}]}
+            answers = [{"access_token": "t2", "expires_in": 3599}, {"id": 55, "join_url": "https://zoom.us/j/55"}, listed, {}]
             with mock.patch("integrations.video.request_json", side_effect=answers) as call:
                 from django.core.cache import cache
 
                 cache.clear()
                 call_command("zoom_check", "--create-test-meeting", stdout=out)
             self.assertIn("Test meeting deleted", out.getvalue())
-            self.assertEqual(call.call_args_list[2].args[0], "DELETE")
+            self.assertIn("2b. Meeting list readable", out.getvalue())
+            self.assertEqual(call.call_args_list[3].args[0], "DELETE")
 
 
 class SecurityReviewFixTests(PilotTestCase):

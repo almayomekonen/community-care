@@ -14,4 +14,7 @@ urlpatterns = [
     path("requests/<int:pk>/action/", views.request_action, name="request_action"),
     path("requests/<int:pk>/caregiver/<int:caregiver_id>/", views.caregiver_profile, name="caregiver_profile"),
     path("requests/<int:pk>/video/", views.video_join, name="video_join"),
+    path("requests/<int:pk>/location/invite/", views.location_invite, name="location_invite"),
+    path("location/<str:public_id>/", views.location_share, name="location_share"),
+    path("location/<str:public_id>/stop/", views.location_stop, name="location_stop"),
 ]

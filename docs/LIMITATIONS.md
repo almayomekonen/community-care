@@ -25,6 +25,8 @@ need written sign-off from a qualified professional:
 | The parent alone decides whether to proceed; in the trial stage that ends the process | Require both sides |
 | Unanswered requests expire after 120 minutes (configurable) | Different default |
 | Document upload is off by default | Turn on after privacy review |
+| Temporary location sharing is off by default; when on: ~100 m precision, latest position only, one per tap, 60-minute limit, only the person who asked can see it (not administrators) | Turn on after privacy review; different precision or duration |
+| **Recommended before turning sharing on:** `LOCATION_SHARE_DECIMALS = 2` (~1 km). In this trial stage nobody meets in person, so "is the caregiver in or near the neighbourhood" is enough; ~100 m can point to a home's block. Keep 3 only if a concrete use needs it (e.g. finding each other at a meeting point once handovers exist). The setting is clamped to 2–3 in code. | Keep 3 (~100 m) |
 | Administrators cannot read message threads | Add audited access for handling reports |
 | Self-reported experience is shown, labelled as self-reported | Hide until checked |
 | Product name "השגחה דחופה" is a neutral working name (`PRODUCT_NAME`) | Your name |
@@ -42,6 +44,7 @@ need written sign-off from a qualified professional:
 ## Not verified
 - Google Maps and Zoom code paths against the live services (no credentials available). Run `manage.py zoom_check` once you have Zoom credentials.
 - Device location on real phones (needs HTTPS; tested in desktop Chrome with simulated positions).
+  The temporary location-sharing page has automated tests only; its browser script has not been run in a browser yet.
 - Real e-mail delivery.
 - Screen-reader testing and testing on physical phones (iOS Safari, Android). Layout was checked in
   Chrome's phone emulation at 320, 375, 390 and 430 px and at 1280 px, not on real devices.

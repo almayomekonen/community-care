@@ -67,6 +67,12 @@ class CareRequest(models.Model):
     # Short video introduction, asked for by the parent after the caregiver confirmed availability.
     intro_requested_at = models.DateTimeField(null=True, blank=True)
     intro_time = models.DateTimeField(_("מועד מוצע לשיחה"), null=True, blank=True)
+    # Zoom has no idempotency key for creating meetings. Each attempt is recorded here BEFORE calling
+    # Zoom, and the reference is put in the meeting topic, so a meeting whose creation was not confirmed
+    # (timeout) can be found at Zoom instead of creating a second one. See care.services.create_video_meeting.
+    zoom_attempt_ref = models.CharField(max_length=16, blank=True)
+    zoom_attempt_state = models.CharField(max_length=12, blank=True)  # "" | "in_progress" | "uncertain"
+    zoom_attempt_at = models.DateTimeField(null=True, blank=True)
     is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -109,6 +115,62 @@ class RequestMessage(models.Model):
 
     class Meta:
         ordering = ["created_at", "id"]
+
+
+def _share_id() -> str:
+    import secrets
+
+    return secrets.token_urlsafe(16)
+
+
+class LocationShare(models.Model):
+    """One participant of an accepted request asks the other to share where they are, for a short time.
+
+    The sharer opens a link in any mobile browser (no app), signs in, agrees, and then sends their
+    position one tap at a time (the browser asks for permission). Only the LATEST position is kept,
+    rounded to about 100 m. It is deleted when sharing stops, expires, or the request closes. This is
+    separate from the ~1 km search origin on CareRequest, which is never live and never shown.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("ממתין להסכמה")
+        ACTIVE = "active", _("משותף")
+        STOPPED = "stopped", _("הופסק")
+        EXPIRED = "expired", _("פג תוקף")
+
+    OPEN_STATUSES = (Status.PENDING, Status.ACTIVE)
+
+    request = models.ForeignKey(CareRequest, on_delete=models.CASCADE, related_name="location_shares")
+    public_id = models.CharField(max_length=32, unique=True, default=_share_id)  # in the link; not a credential (sign-in is required)
+    sharer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    expires_at = models.DateTimeField()
+    consented_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    close_reason = models.CharField(max_length=40, blank=True)
+    # Latest position only (no history). Rounded before storage. Cleared when the share closes.
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    accuracy_m = models.PositiveIntegerField(null=True, blank=True)
+    # Manual fallback when the browser cannot give a position: a neighbourhood instead.
+    manual_area = models.ForeignKey("pilot.Area", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    position_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["request", "sharer"], condition=Q(status__in=["pending", "active"]), name="one_open_share_per_sharer"),
+            models.CheckConstraint(condition=Q(lat__isnull=True, lng__isnull=True) | Q(lat__isnull=False, lng__isnull=False), name="share_lat_lng_together"),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "active"]) | Q(lat__isnull=True, manual_area__isnull=True), name="share_closed_has_no_position"
+            ),
+        ]
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in self.OPEN_STATUSES
 
 
 class VideoMeeting(models.Model):

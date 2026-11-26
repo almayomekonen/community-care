@@ -10,7 +10,8 @@ from accounts.models import User
 from care.models import CareRequest
 from integrations.maps import maps_status
 from integrations.video import video_status
-from pilot.models import Area, PilotConfiguration, PilotGroup
+from pilot.models import Area, FeatureFlag, PilotConfiguration, PilotGroup
+from pilot.services import flag_enabled
 
 
 class Command(BaseCommand):
@@ -42,6 +43,8 @@ class Command(BaseCommand):
         check(Area.objects.filter(is_active=True, is_demo=False).exists(), "At least one real neighbourhood exists (add_area)")
         check(PilotGroup.objects.filter(is_active=True, is_demo=False).exists(), "At least one real community exists", blocking=False)
         check(not PilotConfiguration.load().kill_switch_active, "Emergency stop is off", blocking=False)
+        sharing = flag_enabled(FeatureFlag.Key.LOCATION_SHARING)
+        check(not sharing, "Live location sharing is " + ("ON: confirm the privacy review approved it" if sharing else "off (default)"), blocking=False)
         video, maps = video_status(), maps_status()
         check(not video["problem"], f"Video provider: {video['active']}" + (f" ({video['problem']})" if video["problem"] else ""), blocking=False)
         check(not maps["problem"], f"Maps provider: {maps['active']}", blocking=False)

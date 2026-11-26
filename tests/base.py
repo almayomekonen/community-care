@@ -39,7 +39,10 @@ class PilotTestCase(TestCase):
     def setUp(self):
         from django.core.cache import cache
 
+        from integrations.video import forget_all_tokens
+
         cache.clear()
+        forget_all_tokens()  # Zoom tokens live in process memory, not in the cache
         self.group = PilotGroup.objects.create(name="Test group")
         self.center = Area.objects.create(name="Center", city="Testville", lat=32.07, lng=34.77)
         self.near = Area.objects.create(name="Near", city="Testville", lat=32.08, lng=34.77)  # ~1.1 km north
