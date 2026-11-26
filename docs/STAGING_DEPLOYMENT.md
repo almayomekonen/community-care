@@ -5,7 +5,8 @@ your Fly.io account and needs e-mail credentials that only you have, so the comm
 for you to run. Everything up to that point was verified on this computer (see "What was verified").
 
 ## Why Fly.io
-The `fly` tool is already installed and signed in on this computer. It deploys straight from this
+The `fly` tool was installed and signed in on the first development computer. On a new computer install it
+first (Windows: `winget install Fly-io.flyctl`, or see fly.io/docs/flyctl/install) and run `fly auth login`. It deploys straight from this
 folder (no Git needed), gives an `https://<name>.fly.dev` address with a certificate automatically,
 keeps secrets in its own store, and offers a small persistent disk. One small machine in the EU
 (Frankfurt) is enough for a limited pilot. Expect a small monthly charge (one shared machine plus a
@@ -44,6 +45,17 @@ Run these in a terminal in this folder. Replace `my-pilot` with your app name ev
       DEFAULT_FROM_EMAIL="pilot@your-domain.example"
    ```
    Non-secret settings (`DEBUG=false`, shared cache, how visitor addresses are found, database location) are already in `fly.toml`.
+
+   **On Windows (PowerShell)** the command above does not work (`python3`, `\` line breaks), and PowerShell
+   keeps every typed command in its history file even with a leading space. Instead:
+   ```
+   $k = uv run python -c "import secrets; print(secrets.token_urlsafe(64))"
+   fly secrets set --app my-pilot SECRET_KEY="$k" ALLOWED_HOSTS="my-pilot.fly.dev" CSRF_TRUSTED_ORIGINS="https://my-pilot.fly.dev"; Remove-Variable k
+   fly secrets import --app my-pilot
+   ```
+   `fly secrets import` waits for lines to be pasted: paste `EMAIL_HOST=...`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`,
+   `EMAIL_HOST_USER=...`, `EMAIL_HOST_PASSWORD=...`, `DEFAULT_FROM_EMAIL=...` (one per line), then press Ctrl+Z and Enter.
+   What you paste there is not saved in the command history. (Or set the e-mail values in the Fly dashboard → Secrets.)
 4. **Deploy.** `fly deploy` — builds the image, starts one machine, runs database migrations and
    creates the cache table at start-up. Wait for "1 desired, 1 placed, 1 healthy".
 5. **Create two administrators** (you are asked for a password each time; it is not shown or stored anywhere else):
@@ -93,6 +105,7 @@ Until then the app uses manually pasted links.
 | Health probe on an internal address; HTTP redirected to HTTPS; unknown host names rejected | Verified locally with Docker |
 | Full flow with `DEBUG=false`, HTTPS (temporary local certificate), database cache, real SMTP delivery to a local mail server, no demo data: sign-up by e-mail code, consent, community invitation, caregiver review, location denied/granted, matching, profile, introduction with a manual link, concern report, suspension, emergency stop | Verified locally, 38 of 38 scripted checks pass on the current code (first run: 35; two failures were mistakes in the script, one led to a small fix) |
 | Unsafe settings refuse to start (weak key, DEBUG on a public host, no shared cache, no e-mail) | Verified locally |
+| Re-checked on the second (Windows) computer, 2026-11-26: image builds, starts as the unprivileged user (uid 999) owning the disk, migrations + cache table at start-up, `/healthz` ok, HTTP→HTTPS 301, unknown host 400, `kill_switch status` and `pilot_preflight` run through `pilot-manage`, `seed_demo` refused | Verified locally with Docker. Two fixes were needed first: the committed Dockerfile's build step failed the newer visitor-address start-up check (now covered by a test), and Windows line endings broke the shell scripts (now prevented by `.gitattributes`) |
 | The same on Fly.io itself (volume mount, `fly ssh` commands, the `Fly-Client-IP` header, health check) | **Not verified** – nothing has been deployed |
 | Real e-mail delivery through your SMTP provider | **Not verified** – no credentials |
 | Zoom meeting creation and a two-person call | **Not verified** – no credentials. Only confirmed that Zoom's server is reachable and rejects invalid credentials cleanly |

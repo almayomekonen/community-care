@@ -150,7 +150,7 @@ class RequestLifecycleTests(PilotTestCase):
 class DryRunOnlyGateTests(PilotTestCase):
     def test_real_handover_is_disabled_and_not_configurable(self):
         self.assertIs(settings.REAL_HANDOVER_ENABLED, False)
-        source = (settings.BASE_DIR / "config" / "settings.py").read_text()
+        source = (settings.BASE_DIR / "config" / "settings.py").read_text(encoding="utf-8")
         self.assertIn("REAL_HANDOVER_ENABLED = False", source)
         self.assertNotIn('env_bool("REAL_HANDOVER', source)
 

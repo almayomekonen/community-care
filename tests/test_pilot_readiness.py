@@ -132,7 +132,7 @@ class LocationMatchingTests(PilotTestCase):
         self.assertIn('id="use-location"', html)
         self.assertIn("מעוגל לכקילומטר", html)
         self.assertIn('type="hidden" name="lat"', html)
-        script = (__import__("django.conf").conf.settings.BASE_DIR / "static" / "js" / "app.js").read_text()
+        script = (__import__("django.conf").conf.settings.BASE_DIR / "static" / "js" / "app.js").read_text(encoding="utf-8")
         self.assertEqual(script.count("getCurrentPosition("), 1)
         self.assertIn('btn.addEventListener("click"', script)  # never requested on page load
         self.assertNotIn("watchPosition", script)  # no continuous tracking
@@ -232,7 +232,7 @@ class SecurityReviewFixTests(PilotTestCase):
         self.assertEqual(response.status_code, 200)  # rejected, form shown again
         from django.conf import settings
 
-        script = (settings.BASE_DIR / "static" / "js" / "map.js").read_text()
+        script = (settings.BASE_DIR / "static" / "js" / "map.js").read_text(encoding="utf-8")
         for sink in ("bindTooltip", "bindPopup", "innerHTML", "insertAdjacentHTML", "document.write"):
             self.assertNotIn(sink, script)
 

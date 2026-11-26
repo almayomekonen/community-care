@@ -1,6 +1,7 @@
 """Regression tests for the independent re-check (H-1 approval race, H-2 sign-in throttle, and related findings)."""
 
 import os
+import re
 import subprocess
 import sys
 from unittest import mock
@@ -183,7 +184,7 @@ class LoginThrottleTests(PilotTestCase):
             self.assertEqual(ratelimit.count("probe", "someone", 900), 3)
         with mock.patch("accounts.ratelimit.time.time", return_value=1_000_000.0 + 901):
             self.assertEqual(ratelimit.count("probe", "someone", 900), 0)  # next window starts clean
-        source = (settings.BASE_DIR / "accounts" / "ratelimit.py").read_text()
+        source = (settings.BASE_DIR / "accounts" / "ratelimit.py").read_text(encoding="utf-8")
         self.assertNotIn("cache.incr", source)  # the database cache shortens a counter's life on incr
         self.assertNotIn("someone", ratelimit._key("probe", "someone", 900))  # no personal data in cache keys
 
@@ -206,6 +207,19 @@ class LoginThrottleTests(PilotTestCase):
         env["TRUSTED_PROXY_COUNT"] = "0"
         accepted = subprocess.run([sys.executable, "-c", code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True)
         self.assertEqual(accepted.returncode, 0, accepted.stderr[-300:])
+
+    def test_dockerfile_build_step_satisfies_the_production_start_up_checks(self):
+        # The image's collectstatic step runs with DEBUG off, so every start-up check must pass with
+        # exactly the values the Dockerfile sets (a missing one breaks `fly deploy` at build time).
+        dockerfile = (settings.BASE_DIR / "Dockerfile").read_text(encoding="utf-8").replace("\\\n", " ")
+        step = next(line for line in dockerfile.splitlines() if "collectstatic" in line)
+        build_env = dict(re.findall(r"\b([A-Z_]+)=(\S+)", step.split("python manage.py")[0]))
+        env = {k: v for k, v in os.environ.items() if k not in ("TRUSTED_PROXY_COUNT", "CLIENT_IP_HEADER", "DATABASE_URL")}
+        env.update(TRUSTED_PROXY_COUNT="", CLIENT_IP_HEADER="", DATABASE_URL="sqlite:///never-created.sqlite3")  # keep a local .env out of it
+        env.update(build_env)
+        code = "import django, os; os.environ['DJANGO_SETTINGS_MODULE']='config.settings'; from django.conf import settings; settings.DEBUG"
+        result = subprocess.run([sys.executable, "-c", code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-300:])
 
 
 class MeetingLinkValidationTests(PilotTestCase):

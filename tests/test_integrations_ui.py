@@ -229,7 +229,7 @@ class HebrewRtlMobileTests(PilotTestCase):
     def test_stylesheet_uses_direction_neutral_properties(self):
         from django.conf import settings
 
-        css = (settings.BASE_DIR / "static" / "css" / "app.css").read_text()
+        css = (settings.BASE_DIR / "static" / "css" / "app.css").read_text(encoding="utf-8")
         for physical in ("margin-left", "margin-right", "padding-left", "padding-right", "text-align: left", "text-align: right", "float:"):
             self.assertNotIn(physical, css)
 

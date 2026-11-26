@@ -31,7 +31,7 @@ To see the map without any key, set `MAPS_PROVIDER=osm` in `.env`.
 ## Check that everything works
 
 ```bash
-uv run python manage.py test          # 203 automated tests
+uv run python manage.py test          # 204 automated tests
 uv run ruff check .                   # code style / common mistakes
 uv run python manage.py check         # framework self-check
 ```

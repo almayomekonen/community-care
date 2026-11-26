@@ -8,7 +8,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 # Collect static files. These values exist only for this build step; real settings come from the host's secret store.
 RUN DEBUG=false SECRET_KEY=build-step-only-not-a-real-key-000000000000000000000000000000000000 ALLOWED_HOSTS=build.invalid \
-    CACHE_BACKEND=database NOTIFICATION_PROVIDER=email EMAIL_HOST=build.invalid python manage.py collectstatic --noinput
+    CACHE_BACKEND=database NOTIFICATION_PROVIDER=email EMAIL_HOST=build.invalid TRUSTED_PROXY_COUNT=0 python manage.py collectstatic --noinput
 RUN useradd --system --home /app pilot && mkdir -p /data && chown -R pilot /data /app/staticfiles \
     && install -m 755 deploy/pilot-manage /usr/local/bin/pilot-manage
 EXPOSE 8080

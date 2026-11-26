@@ -128,7 +128,7 @@ class InstallableAppTests(PilotTestCase):
         self.assertNotContains(response, 'class="tabbar"')
 
     def test_touch_and_layout_rules_stay_in_the_stylesheet(self):
-        css = (settings.BASE_DIR / "static" / "css" / "app.css").read_text()
+        css = (settings.BASE_DIR / "static" / "css" / "app.css").read_text(encoding="utf-8")
         self.assertIn("--tap: 48px", css)
         self.assertIn("safe-area-inset-bottom", css)
         self.assertIn("prefers-reduced-motion", css)

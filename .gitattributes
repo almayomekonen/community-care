@@ -1,0 +1,5 @@
+# Keep Unix line endings in the working copy on every OS. The container image is built from this
+# folder (fly deploy), and shell scripts with Windows line endings break the container's start-up.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
